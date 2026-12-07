@@ -21,6 +21,9 @@ import pandas as pd
 import streamlit as st
 
 from config import load_frontend_settings
+from core.commoncrawl import CommonCrawlClient
+from core.data_mn import fetch_telecommunications
+from core.nso1212 import NSOClient
 from core.text_utils import decode_html, extract_text
 from core.wayback import Capture, WaybackClient, WaybackError
 from data_access import queries, sample_data
@@ -163,3 +166,35 @@ def check_wayback() -> tuple[bool, str]:
         return True, f"Reachable ({time.monotonic() - started:.1f} s)"
     except WaybackError as error:
         return False, str(error)
+
+
+# -- Common Crawl ----------------------------------------------------------------------------
+@st.cache_resource
+def commoncrawl_client() -> CommonCrawlClient:
+    return CommonCrawlClient(user_agent=load_frontend_settings().user_agent)
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def commoncrawl_collections() -> list[dict]:
+    return commoncrawl_client().collections()
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def retrieve_commoncrawl(domain: str, collection_id: str, limit: int = 5000):
+    return commoncrawl_client().query(domain, collection_id, limit=limit)
+
+
+# -- Mongolia context datasets (read live, cached briefly by Streamlit; never written to Supabase) --
+@st.cache_resource
+def nso_client() -> NSOClient:
+    return NSOClient(user_agent=load_frontend_settings().user_agent)
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def nso_internet_users():
+    return nso_client().fetch_internet_users()
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def data_mn_telecom():
+    return fetch_telecommunications(user_agent=load_frontend_settings().user_agent)

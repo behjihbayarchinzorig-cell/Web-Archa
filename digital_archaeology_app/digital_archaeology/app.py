@@ -20,12 +20,12 @@ with st.sidebar:
                "Database: not connected" if state == "not_configured" else f"Database: {message}")
 
 pages = [
-    st.Page("pages/observatory.py", title="Observatory", default=True),
-    st.Page("pages/explorer.py", title="Domain Explorer"),
-    st.Page("pages/archive.py", title="Historical Archive"),
-    st.Page("pages/timeline.py", title="Timeline"),
-    st.Page("pages/compare.py", title="Comparison Lab"),
-    st.Page("pages/research.py", title="Research Lab"),
+    st.Page("pages/observatory.py", title="Observatory", icon=":material/public:", default=True),
+    st.Page("pages/explorer.py", title="Domain Explorer", icon=":material/travel_explore:"),
+    st.Page("pages/archive.py", title="Historical Archive", icon=":material/history:"),
+    st.Page("pages/timeline.py", title="Timeline", icon=":material/timeline:"),
+    st.Page("pages/compare.py", title="Comparison Lab", icon=":material/difference:"),
+    st.Page("pages/research.py", title="Research Lab", icon=":material/science:"),
 ]
 try:
     navigation = st.navigation(pages, position="top")

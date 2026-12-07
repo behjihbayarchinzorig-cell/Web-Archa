@@ -37,7 +37,7 @@ def need_data(frame, message: str, what: str) -> bool:
 
 
 tabs = st.tabs(["Activity", "Domain growth", "Archive coverage", "Change frequency",
-                "Languages and categories", "Mongolian text"])
+                "Languages and categories", "Mongolian text", "Mongolia context"])
 domains = services.domains()
 names = (dict(zip(domains.data["id"], domains.data["domain_name"])) if domains.ok and not domains.data.empty else {})
 
@@ -146,3 +146,128 @@ with tabs[5]:
     with st.expander("Planned: NLP, clustering and anomaly detection"):
         st.write("These need a larger, reliable collection first. The text statistics above are the baseline "
                  "they will be measured against.")
+
+with tabs[6]:
+    st.markdown('<div class="da-eyebrow">MONGOLIA · CONTEXT RECORDS</div>', unsafe_allow_html=True)
+    st.markdown("## Communications beyond the web archive")
+    st.write("These public series add national context to the digital record. They describe internet use and older "
+             "communications infrastructure; they do not measure individual website activity.")
+
+    nso_col, datamn_col = st.columns(2, gap="large")
+    with nso_col:
+        st.markdown('<div class="da-source-card"><div class="da-source-kicker">OFFICIAL STATISTICS · LIVE API</div>'
+                    '<div class="da-source-title">Internet use in Mongolia</div>'
+                    '<div class="da-source-desc">Internet users per 1,000 population · annual series</div></div>',
+                    unsafe_allow_html=True)
+        if st.button("Load NSO series", key="load_nso_series", type="primary", use_container_width=True):
+            with st.spinner("Requesting the NSO table (cached for 24 hours)…"):
+                try:
+                    services.nso_internet_users()
+                    st.session_state["nso_series_loaded"] = True
+                    st.session_state.pop("nso_series_error", None)
+                except Exception as error:
+                    st.session_state["nso_series_error"] = str(error)
+        if st.session_state.get("nso_series_error"):
+            st.error(st.session_state["nso_series_error"])
+        if st.session_state.get("nso_series_loaded"):
+            try:
+                series = services.nso_internet_users()
+                frame = series.frame.copy()
+                time_col = next((c for c in frame.columns[:-1]
+                                 if any(word in str(c).lower() for word in ("time", "year", "он", "жил"))), None)
+                if time_col is None:
+                    time_col = next((c for c in frame.columns[:-1]
+                                     if frame[c].astype(str).str.fullmatch(r"\d{4}").sum() >= max(2, len(frame) // 2)), None)
+                if time_col is None:
+                    theme.empty_state("Series loaded, period not identified", "Open the source table to inspect its dimensions.")
+                    st.dataframe(frame, use_container_width=True, hide_index=True)
+                else:
+                    frame["Value"] = pd.to_numeric(frame["Value"], errors="coerce")
+                    selectors = [c for c in frame.columns[:-1] if c != time_col and frame[c].nunique(dropna=True) > 1]
+                    if selectors:
+                        sel_col = selectors[0]
+                        labels = sorted(frame[sel_col].dropna().astype(str).unique())
+                        default = next((label for label in labels if label.lower() in ("all", "national average", "улсын дүн")), labels[0])
+                        chosen = st.selectbox(f"{sel_col}", labels, index=labels.index(default), key="nso_series_group")
+                        frame = frame[frame[sel_col].astype(str) == chosen]
+                    frame["Period"] = pd.to_numeric(frame[time_col].astype(str).str.extract(r"(\d{4})")[0], errors="coerce")
+                    frame = frame.dropna(subset=["Period", "Value"]).sort_values("Period")
+                    if frame.empty:
+                        theme.empty_state("No numeric observations", "The selected NSO series returned no usable values.")
+                    else:
+                        latest = frame.iloc[-1]
+                        st.metric("Latest reported period", f"{int(latest['Period'])}", f"{latest['Value']:,.1f} users per 1,000")
+                        fig = px.line(frame, x="Period", y="Value", markers=True,
+                                      title="Internet users per 1,000 population")
+                        fig.update_yaxes(title="Users per 1,000")
+                        theme.show_chart(fig, "Annual NSO indicator. It gives national context and is not a count of websites.", 320)
+                        st.dataframe(frame.drop(columns="Period"), use_container_width=True, hide_index=True)
+                st.caption(f"Source: National Statistics Office of Mongolia · 1212.mn · {series.title}. "
+                           "Loaded live from the public API and cached in this session for 24 hours.")
+                st.link_button("Open original NSO table", series.source_url)
+            except Exception as error:
+                st.error(f"Could not display the NSO series: {error}")
+        else:
+            st.caption("Source: National Statistics Office of Mongolia. The NSO API allows one request per second per IP; "
+                       "this view makes a small, cached request only when you choose to load it.")
+
+    with datamn_col:
+        st.markdown('<div class="da-source-card"><div class="da-source-kicker">HISTORICAL DATASET · CSV</div>'
+                    '<div class="da-source-title">Mongolia’s communications infrastructure</div>'
+                    '<div class="da-source-desc">1940–1992 · 12 indicators · telephone, radio, post and television</div></div>',
+                    unsafe_allow_html=True)
+        if st.button("Load Data.mn dataset", key="load_datamn_series", use_container_width=True):
+            with st.spinner("Loading the published Data.mn CSV…"):
+                try:
+                    services.data_mn_telecom()
+                    st.session_state["datamn_series_loaded"] = True
+                    st.session_state.pop("datamn_series_error", None)
+                except Exception as error:
+                    st.session_state["datamn_series_error"] = str(error)
+        if st.session_state.get("datamn_series_error"):
+            st.error(st.session_state["datamn_series_error"])
+        if st.session_state.get("datamn_series_loaded"):
+            try:
+                frame = services.data_mn_telecom().copy()
+                time_col = next((c for c in frame.columns
+                                 if any(word in str(c).lower() for word in ("year", "time", "period", "он", "жил"))), None)
+                if time_col is None:
+                    time_col = next((c for c in frame.columns
+                                     if frame[c].astype(str).str.fullmatch(r"\d{4}").sum() >= max(2, len(frame) // 2)), None)
+                numeric_cols = []
+                for column in frame.columns:
+                    if column == time_col:
+                        continue
+                    converted = pd.to_numeric(frame[column].astype(str).str.replace(",", "", regex=False), errors="coerce")
+                    if converted.notna().sum() >= 2:
+                        frame[column] = converted
+                        numeric_cols.append(column)
+                category_cols = [c for c in frame.columns if c != time_col and c not in numeric_cols
+                                 and 1 < frame[c].nunique(dropna=True) <= 20]
+                chosen_value = None
+                if category_cols:
+                    category_col = category_cols[0]
+                    category_values = sorted(frame[category_col].dropna().astype(str).unique())
+                    chosen_value = st.selectbox("Indicator", category_values, key="datamn_indicator")
+                    frame = frame[frame[category_col].astype(str) == chosen_value]
+                if time_col and numeric_cols:
+                    value_col = st.selectbox("Measure", numeric_cols, key="datamn_measure")
+                    frame["Period"] = pd.to_numeric(frame[time_col].astype(str).str.extract(r"(\d{4})")[0], errors="coerce")
+                    chart_data = frame.dropna(subset=["Period", value_col]).sort_values("Period")
+                    if not chart_data.empty:
+                        fig = px.line(chart_data, x="Period", y=value_col, markers=True,
+                                      title=f"{chosen_value if category_cols else value_col} · {value_col}")
+                        fig.update_xaxes(title="Year")
+                        theme.show_chart(fig, "Historical infrastructure context; this series predates the modern web.", 320)
+                    st.dataframe(frame.drop(columns="Period", errors="ignore"), use_container_width=True, hide_index=True)
+                else:
+                    st.dataframe(frame, use_container_width=True, hide_index=True)
+                    st.caption("The CSV loaded. Use the source page to inspect units and any dataset-specific labels.")
+                st.caption("Source: Data.mn, dataset credited to the National Statistics Office of Mongolia. "
+                           "Fetched from the published CSV and cached in this session for 24 hours.")
+                st.link_button("Open dataset and attribution", "https://data.mn/en/data/telecommunications-national")
+            except Exception as error:
+                st.error(f"Could not display the Data.mn dataset: {error}")
+        else:
+            st.caption("The dataset is fetched only after you select Load. Data.mn asks users to credit Data.mn and the "
+                       "original source; its terms prohibit automated access that overloads the service.")

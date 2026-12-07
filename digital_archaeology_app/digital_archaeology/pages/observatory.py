@@ -15,6 +15,15 @@ theme.header("Observatory", "Mongolian digital heritage, as observed",
              "we are collecting. Every figure here comes from database records.")
 services.show_preview_banner_if_needed()
 
+st.markdown('<section class="da-observatory-start"><div class="kicker">MONGOLIA · DIGITAL HERITAGE OBSERVATORY</div>'
+            '<div class="title">Trace what the web remembers.</div>'
+            '<div class="copy">Search dated records from the Wayback Machine and Common Crawl, then set them beside '
+            'Mongolia’s public communications statistics. Archive captures are historical evidence; live website '
+            'monitoring is a separate dataset.</div></section>', unsafe_allow_html=True)
+nav_archive, nav_context, _ = st.columns([1, 1, 3])
+nav_archive.page_link("pages/archive.py", label="Explore web archives", icon=":material/history:")
+nav_context.page_link("pages/research.py", label="View Mongolia context", icon=":material/monitoring:")
+
 counts, run, events, domains = services.counts(), services.latest_run(), services.events(), services.domains()
 
 # ---- source availability --------------------------------------------------------------------------
@@ -40,7 +49,8 @@ with a:
              "sample data" if counts.state == "preview" else "not connected")]
     check = st.session_state.get("wb_check")
     rows.append(("Wayback CDX", check[1] if check else "not checked in this session"))
-    rows.append(("Common Crawl", "not integrated yet"))
+    rows.append(("Common Crawl", "queryable by crawl collection"))
+    rows.append(("Mongolia context data", "1212.mn API + Data.mn CSV, loaded on demand in Research Lab"))
     rows.append(("Website monitor", "see latest collection above"))
     st.markdown("".join(f'<div class="da-feed-meta" style="padding:.25rem 0"><b style="color:{theme.palette()["text"]}">'
                         f'{html.escape(k)}</b>&nbsp; {html.escape(v)}</div>' for k, v in rows), unsafe_allow_html=True)

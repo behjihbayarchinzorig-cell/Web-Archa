@@ -16,10 +16,10 @@ streamlit run app.py          # run from inside this folder; Streamlit 1.50 or n
 |---|---|---|
 | Observatory | No: shows an empty state | Supabase (read-only) |
 | Domain Explorer | No, except "open any domain in the archive" | Supabase (read-only) |
-| Historical Archive | **Yes** | Internet Archive CDX, queried live from your machine |
-| Timeline | **Yes** (needs captures loaded) | same |
+| Historical Archive | **Yes** | Internet Archive CDX or a selected Common Crawl index, queried live from your machine |
+| Timeline | **Yes** (needs captures loaded) | Internet Archive CDX |
 | Comparison Lab | **Yes** (needs captures loaded) | Internet Archive archived pages |
-| Research Lab | Mongolian text tab: yes; other tabs need the database | Supabase / pasted text |
+| Research Lab | Mongolian text and Mongolia context tabs: yes; archive-analysis tabs need the database | Supabase, live NSO API, Data.mn CSV, or pasted text |
 
 The sidebar switch **UI preview with sample data** fills the database-backed pages with invented records (domains end in `.invalid`) so the layout can be judged. A banner is shown on every page while it is on. Nothing in that mode is real.
 
@@ -73,7 +73,9 @@ No domains are seeded. `data/domains_seed_TEMPLATE.csv` shows the columns. Every
 - The SQL has not been run (no Postgres in the build environment).
 - The CDX `filter` syntax for status codes and the parameters in `core/wayback.py` follow the public CDX documentation as I know it. They need one real query to confirm.
 - The language detector is a heuristic: it recognises Mongolian Cyrillic by the letters Ү/ү and Ө/ө, and leaves other Cyrillic text undetermined.
-- Common Crawl, RSS and the collection worker are not written yet.
+- RSS and the collection worker are not written yet.
+- Common Crawl index lookup is available in Historical Archive. It lists records from one selected periodic crawl and shows WARC metadata; it does not fetch page payloads or indicate live availability.
+- Research Lab → Mongolia context loads the NSO annual internet-use table and Data.mn's historical communications CSV on demand. Streamlit caches these reads for 24 hours; they are not written to Supabase and are clearly separated from website-history records.
 - The light Archive theme overrides Streamlit's widget styles; if a widget looks wrong on a light page, check the `_LIGHT_WIDGETS` block in `theme.py`.
 - `st.navigation(position="top")` needs a recent Streamlit; older versions fall back to the sidebar menu.
 - The Observatory feed only shows events that exist in the database. Until the worker runs there are none.

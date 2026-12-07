@@ -69,6 +69,14 @@ a { color: __accent__; text-underline-offset: 3px; }
 .da-panel p.added, .da-panel ins { background: rgba(60,160,110,.2); text-decoration: none; }
 .da-panel p.modified { border-left: 3px solid #D0A24F; }
 .da-panel-title { font-weight: 600; margin-bottom: .6rem; }
+.da-source-card { min-height: 112px; padding: 1rem 1.1rem; margin: .25rem 0 1rem; background: __panel__; border: 1px solid __line__; border-top: 3px solid __accent__; }
+.da-source-kicker { font: 500 .7rem 'IBM Plex Mono', monospace; color: __accent__; letter-spacing: .08em; margin-bottom: .55rem; }
+.da-source-title { color: __text__; font-size: 1.14rem; font-weight: 600; line-height: 1.3; }
+.da-source-desc { color: __muted__; font-size: .9rem; margin-top: .45rem; line-height: 1.4; }
+.da-observatory-start { background: linear-gradient(115deg, #17283A 0%, #162131 62%, #18323A 100%); border: 1px solid #2C4356; border-left: 4px solid #3FB6A8; padding: 1.1rem 1.3rem; margin: .4rem 0 1.1rem; }
+.da-observatory-start .kicker { font: 500 .72rem 'IBM Plex Mono', monospace; color: #72D1C4; letter-spacing: .1em; text-transform: uppercase; }
+.da-observatory-start .title { font-size: 1.25rem; color: #F2F5F8; margin: .35rem 0; font-weight: 600; }
+.da-observatory-start .copy { color: #B9C5D3; max-width: 54rem; font-size: .94rem; line-height: 1.5; }
 [data-testid="stMetricValue"] { font-family: __head_font__; font-size: 2rem; }
 [data-testid="stMetricLabel"] p { color: __muted__; }
 @media (max-width: 700px) { .block-container { padding: 1.6rem 1rem 4rem; } .da-feed-row { grid-template-columns: 1fr; } }

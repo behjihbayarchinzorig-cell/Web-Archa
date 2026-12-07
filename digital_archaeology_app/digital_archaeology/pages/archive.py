@@ -8,13 +8,76 @@ import streamlit as st
 import services
 import theme
 from core import archive_stats
+from core.commoncrawl import CommonCrawlError
 from core.domain_utils import normalize_domain
 
 theme.apply("archive")
-theme.header("Historical Archive", "What the Internet Archive holds",
-             "Retrieve the captures the Wayback Machine has stored for a domain, filter them by year and "
-             "open any archived page. Years with no captures are shown as gaps, never filled in.")
+theme.header("Historical Archive", "What the archives preserve",
+             "Search dated web records in the Wayback Machine or a Common Crawl collection. Historical captures "
+             "show what an archive recorded; they are not live availability checks.")
 services.show_preview_banner_if_needed()
+
+archive_source = st.radio("Historical source", ["Wayback Machine", "Common Crawl"], horizontal=True)
+if archive_source == "Common Crawl":
+    st.markdown("Common Crawl is a periodic web crawl. Its index reports what the crawler recorded in a specific collection; "
+                "it does not tell us whether a site is available now.")
+    try:
+        collections = services.commoncrawl_collections()
+    except CommonCrawlError as error:
+        theme.empty_state("Common Crawl index unavailable", str(error))
+        st.stop()
+    if not collections:
+        theme.empty_state("No crawl collections listed", "The Common Crawl index did not return a collection list.")
+        st.stop()
+    collection_names = {f"{row.get('name', row['id'])} ({row['id']})": row['id'] for row in collections}
+    with st.form("commoncrawl_query"):
+        cc_domain = st.text_input("Domain", value=st.session_state.get("archive_domain", ""),
+                                  placeholder="example.mn")
+        cc_name = st.selectbox("Crawl collection", list(collection_names), index=0)
+        cc_limit = st.select_slider("Maximum records", [100, 500, 1000, 5000], value=1000)
+        cc_submitted = st.form_submit_button("Search Common Crawl")
+    if cc_submitted:
+        normalized = normalize_domain(cc_domain)
+        if not normalized:
+            st.warning("Enter a domain such as example.mn.")
+        else:
+            with st.spinner("Querying the Common Crawl index..."):
+                try:
+                    found = services.retrieve_commoncrawl(normalized, collection_names[cc_name], cc_limit)
+                    st.session_state["commoncrawl_records"] = found
+                    st.session_state["commoncrawl_domain"] = normalized
+                    st.session_state["commoncrawl_collection"] = collection_names[cc_name]
+                    st.session_state["archive_domain"] = normalized
+                except (CommonCrawlError, ValueError) as error:
+                    st.error(str(error))
+    records = st.session_state.get("commoncrawl_records", [])
+    if not records:
+        theme.empty_state("No Common Crawl records loaded", "Choose a collection and search for a domain. "
+                          "An empty result applies only to that collection and query.")
+        st.stop()
+    cc_domain = st.session_state.get("commoncrawl_domain", "")
+    cc_collection = st.session_state.get("commoncrawl_collection", "")
+    st.markdown(f"## {cc_domain}")
+    st.caption(f"{len(records):,} HTML records from {cc_collection}. These are crawl captures, not live observations.")
+    cc_frame = pd.DataFrame({
+        "Captured (UTC)": [record.captured_at.strftime("%Y-%m-%d %H:%M:%S") for record in records],
+        "URL": [record.original_url for record in records],
+        "HTTP status": [record.http_status or "" for record in records],
+        "MIME type": [record.mime_type or "" for record in records],
+        "WARC digest": [record.digest or "" for record in records],
+        "WARC file": [record.filename or "" for record in records],
+        "Offset": [record.offset or "" for record in records],
+        "Record length": [record.length or "" for record in records],
+    })
+    cc_days = pd.Series([record.captured_at.date() for record in records]).value_counts().sort_index()
+    st.markdown("### Crawl dates")
+    cc_chart = px.bar(pd.DataFrame({"Capture date": cc_days.index, "Records": cc_days.values}),
+                      x="Capture date", y="Records", title="Records per capture date in this crawl")
+    theme.show_chart(cc_chart, "Counts cover this collection only. A missing record is not proof the website was inactive.", 320)
+    st.markdown("### Index records")
+    st.markdown(theme.html_table(cc_frame, max_rows=300), unsafe_allow_html=True)
+    st.caption("Common Crawl provides WARC file locations and offsets. This view shows index metadata and does not download page payloads.")
+    st.stop()
 
 this_year = dt.date.today().year
 with st.form("archive_query"):
