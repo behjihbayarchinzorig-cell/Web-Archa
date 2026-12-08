@@ -11,28 +11,28 @@ summary = dataset_summary(bundle)
 
 theme.header(
     "GLOBAL WEB EVOLUTION · MONGOLIA'S DIGITAL HISTORY",
-    "Web Through Time",
-    "A research observatory for how the web changed around the world, and how Mongolia's digital ecosystem developed on its own timeline.",
+    "How the web grew up — and how Mongolia joined it.",
+    "A research observatory comparing international web history with Mongolia’s distinct digital timeline, grounded in archived records and explicit about gaps in the evidence.",
 )
 
 st.markdown(
     '<div class="da-observatory-start"><div class="kicker">A DIGITAL HISTORY, BUILT FROM EVIDENCE</div>'
     '<div class="title">Explore what changed, when it changed, and where the record is incomplete.</div>'
-    '<div class="copy">Wayback captures and other documented sources support the research. The product is the history and analysis; '
-    'the archive is one source of evidence.</div></div>',
+    '<div class="copy">Wayback captures and documented historical sources support the research. The current export contains Mongolian metadata only; '
+    'verified global captures and page-level measurements are still being assembled.</div></div>',
     unsafe_allow_html=True,
 )
 
 global_col, mongolia_col = st.columns(2, gap="large")
 with global_col:
     st.markdown("### 01 · Global Web Evolution")
-    st.write("Follow design, technology, structure, and functionality across five research periods.")
+    st.write("Follow design, technology, structure, and functionality across five global research periods.")
     st.metric("Candidate websites", f"{summary['candidate_global']:,}")
     st.caption(f"Capture records available: {summary['capture_records_global']:,}. No global capture records are in the current export.")
     st.page_link("pages/global_web.py", label="Explore Global Web →")
 with mongolia_col:
     st.markdown("### 02 · Mongolia’s Digital Evolution")
-    st.write("Investigate Mongolian websites independently, including when local sites appear in the archive and where gaps remain.")
+    st.write("Follow Mongolia’s M1–M5 chronology, shaped by connectivity, institutions, mobile adoption, and digital government.")
     st.metric("Websites with capture records", f"{summary['websites_with_capture_metadata']:,}")
     st.caption(f"{summary['capture_records_mongolia']:,} capture metadata rows; {summary['representative_records']:,} representative records.")
     st.page_link("pages/mongolia.py", label="Explore Mongolia →")
@@ -71,3 +71,4 @@ theme.empty_state(
     "No cross-dataset findings published yet",
     "The current archive export contains Mongolian capture metadata only and no extracted HTML features. The platform will show adoption or design trends only when comparable measurements exist.",
 )
+

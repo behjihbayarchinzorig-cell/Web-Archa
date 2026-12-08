@@ -11,13 +11,38 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-PERIODS = [
+GLOBAL_PERIODS = [
     "1990-1999 Early Web",
     "2000-2009 Web 2.0",
     "2010-2015 Mobile and social web",
     "2016-2020 Modern web platforms",
     "2021-2026 Contemporary web",
 ]
+MONGOLIA_PERIODS = [
+    "M1 · 1996–2000 Pioneer era",
+    "M2 · 2001–2007 Institutionalization",
+    "M3 · 2008–2013 Broadband and news portals",
+    "M4 · 2014–2019 Mobile-first transition",
+    "M5 · 2020–2026 Digital government and platforms",
+]
+PERIODS = GLOBAL_PERIODS  # Backwards-compatible alias for global pages.
+
+
+def mongolia_period(year: int | float) -> str | None:
+    """Return the Mongolia-specific period; unknown years remain unassigned."""
+    if pd.isna(year):
+        return None
+    year = int(year)
+    for start, end, label in (
+        (1996, 2000, MONGOLIA_PERIODS[0]),
+        (2001, 2007, MONGOLIA_PERIODS[1]),
+        (2008, 2013, MONGOLIA_PERIODS[2]),
+        (2014, 2019, MONGOLIA_PERIODS[3]),
+        (2020, 2026, MONGOLIA_PERIODS[4]),
+    ):
+        if start <= year <= end:
+            return label
+    return None
 
 
 @dataclass(frozen=True)
@@ -43,6 +68,9 @@ def load_research_bundle(root: Path = ROOT) -> ResearchBundle:
     for column in ("year", "content_length", "status_code"):
         if column in captures:
             captures[column] = pd.to_numeric(captures[column], errors="coerce")
+    if not captures.empty:
+        mn = captures["dataset_type"].eq("mongolia")
+        captures.loc[mn, "research_period"] = captures.loc[mn, "year"].map(mongolia_period)
     if "representative_selected" in captures:
         captures["representative_selected"] = captures["representative_selected"].astype(str).str.lower().eq("true")
     return ResearchBundle(seed, captures, _json(export_path), _json(source_path))
@@ -68,11 +96,14 @@ def capture_counts(bundle: ResearchBundle, dataset: str | None = None) -> pd.Dat
 
 
 def coverage_matrix(bundle: ResearchBundle) -> pd.DataFrame:
-    """Counts of indexed records by dataset and research period; a 0 is archive coverage only."""
-    index = pd.MultiIndex.from_product([["global", "mongolia"], PERIODS], names=["dataset_type", "research_period"])
-    counts = bundle.captures.groupby(["dataset_type", "research_period"]).size() if not bundle.captures.empty else pd.Series(dtype=int)
-    matrix = counts.reindex(index, fill_value=0).rename("capture records").reset_index()
-    return matrix
+    """Counts by dataset-specific period; a zero means no indexed record in this export."""
+    rows = []
+    for dataset, periods in (("global", GLOBAL_PERIODS), ("mongolia", MONGOLIA_PERIODS)):
+        data = bundle.captures[bundle.captures["dataset_type"] == dataset] if not bundle.captures.empty else bundle.captures
+        counts = data.groupby("research_period").size() if not data.empty else pd.Series(dtype=int)
+        rows.extend({"dataset_type": dataset, "research_period": period,
+                     "capture records": int(counts.get(period, 0))} for period in periods)
+    return pd.DataFrame(rows)
 
 
 def dataset_summary(bundle: ResearchBundle) -> dict:
@@ -92,3 +123,4 @@ def dataset_summary(bundle: ResearchBundle) -> dict:
         "html_downloads": int(bundle.export_manifest.get("html_downloads", 0)),
         "page_feature_records": int(bundle.export_manifest.get("page_feature_records", 0)),
     }
+

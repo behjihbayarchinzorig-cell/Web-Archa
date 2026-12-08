@@ -20,33 +20,30 @@ import pandas as pd
 import streamlit as st
 
 OBSERVATORY = {
-    "bg": "#0F1722", "panel": "#162131", "line": "#243247", "text": "#D7DEE8", "muted": "#8A97AB",
-    "accent": "#3FB6A8", "accent2": "#5B8DEF", "head_font": "'IBM Plex Sans', 'Segoe UI', sans-serif",
-    "body_font": "'IBM Plex Sans', 'Segoe UI', sans-serif",
-}
-ARCHIVE = {
-    "bg": "#F5F2EC", "panel": "#FFFFFF", "line": "#D9D3C7", "text": "#1E1B16", "muted": "#6B6558",
-    "accent": "#1F6F6B", "accent2": "#8A5A2B", "head_font": "'Source Serif 4', Georgia, serif",
+    "bg": "#F3EEE3", "panel": "#FBF8F0", "line": "#D9CDB9", "text": "#30291F", "muted": "#71685B",
+    "accent": "#9A6B3F", "accent2": "#B48C61", "head_font": "'Source Serif 4', Georgia, serif",
     "body_font": "'Source Sans 3', 'Segoe UI', sans-serif",
 }
+ARCHIVE = OBSERVATORY
 EVENT_COLORS = {
-    "NEW PAGE": "#3FB6A8", "CONTENT CHANGE": "#5B8DEF", "ARCHIVE DISCOVERY": "#B59F6B",
-    "COLLECTION FAILURE": "#D0675F", "RESTORED ACCESS": "#7FB77E",
+    "NEW PAGE": "#8D6A46", "CONTENT CHANGE": "#A47A50", "ARCHIVE DISCOVERY": "#B48C61",
+    "COLLECTION FAILURE": "#9B6555", "RESTORED ACCESS": "#7D8060",
 }
 
 _BASE = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Source+Sans+3:wght@400;500;600;700&display=swap');
 .stApp { background: __bg__; color: __text__; font-family: __body_font__; }
 [data-testid="stHeader"] { background: __bg__; }
-.block-container { max-width: 1120px; padding: 2.6rem 1.5rem 5rem; }
+.block-container { max-width: 1260px; padding: 2.2rem 2rem 5rem; }
 .stApp h1, .stApp h2, .stApp h3 { font-family: __head_font__; color: __text__; font-weight: 600; letter-spacing: -.005em; }
 .stApp h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin-bottom: .3rem; line-height: 1.1; }
 .stApp h2 { font-size: 1.45rem; margin-top: 2.6rem; padding-top: 1rem; border-top: 1px solid __line__; }
 .stApp h3 { font-size: 1.15rem; margin-top: 1.4rem; }
 .stApp p, .stApp li, .stApp label, .stApp .stMarkdown { color: __text__; }
 .stApp [data-testid="stCaptionContainer"], .stApp small { color: __muted__; }
-a { color: __accent__; text-underline-offset: 3px; }
+a, .stApp a, .stApp a:visited { color: #795638 !important; text-underline-offset: 3px; }
+.stApp a:hover { color: #51391F !important; }
 .da-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: .78rem; color: __accent__; letter-spacing: .06em; text-transform: uppercase; margin-bottom: .5rem; }
 .da-deck { color: __muted__; font-size: 1.08rem; max-width: 42em; line-height: 1.55; margin: 0 0 1.4rem; }
 .da-note { border: 1px solid __line__; border-left: 3px solid __accent__; background: __panel__; padding: .75rem 1rem; margin: 1rem 0 1.6rem; font-size: .95rem; line-height: 1.55; color: __text__; }
@@ -73,13 +70,27 @@ a { color: __accent__; text-underline-offset: 3px; }
 .da-source-kicker { font: 500 .7rem 'IBM Plex Mono', monospace; color: __accent__; letter-spacing: .08em; margin-bottom: .55rem; }
 .da-source-title { color: __text__; font-size: 1.14rem; font-weight: 600; line-height: 1.3; }
 .da-source-desc { color: __muted__; font-size: .9rem; margin-top: .45rem; line-height: 1.4; }
-.da-observatory-start { background: linear-gradient(115deg, #17283A 0%, #162131 62%, #18323A 100%); border: 1px solid #2C4356; border-left: 4px solid #3FB6A8; padding: 1.1rem 1.3rem; margin: .4rem 0 1.1rem; }
-.da-observatory-start .kicker { font: 500 .72rem 'IBM Plex Mono', monospace; color: #72D1C4; letter-spacing: .1em; text-transform: uppercase; }
-.da-observatory-start .title { font-size: 1.25rem; color: #F2F5F8; margin: .35rem 0; font-weight: 600; }
-.da-observatory-start .copy { color: #B9C5D3; max-width: 54rem; font-size: .94rem; line-height: 1.5; }
+.da-observatory-start { background: transparent; border: 0; border-left: 3px solid #A47A50; border-radius: 0; padding: .5rem 0 .5rem clamp(1rem, 2.5vw, 2rem); margin: .5rem 0 1.25rem; }
+.da-observatory-start .kicker { font: 600 .74rem 'Source Sans 3', sans-serif; color: #765333; letter-spacing: .12em; text-transform: uppercase; }
+.da-observatory-start .title { font: 600 clamp(1.55rem, 3vw, 2.35rem) 'Source Serif 4', Georgia, serif; color: #30291F; margin: .5rem 0; line-height: 1.16; }
+.da-observatory-start .copy { color: #554A3B; max-width: 54rem; font-size: 1.02rem; line-height: 1.65; }
+.da-feature { background: __panel__; border: 1px solid __line__; border-radius: 12px; padding: 1.1rem; }
+.da-photo-credit { color: __muted__; font-size: .78rem; line-height: 1.45; margin-top: .5rem; }
+.da-story { max-width: 52rem; font-size: 1.08rem; line-height: 1.72; color: #50483D; }
+.da-callout { background: #EDE3D2; border-left: 4px solid #A47A50; padding: 1rem 1.1rem; border-radius: 0 8px 8px 0; line-height: 1.6; margin: .7rem 0 1.2rem; }
+[data-testid="stMetric"] { background: transparent; border: 0; border-top: 1px solid __line__; border-radius: 0; padding: .65rem .25rem; }
 [data-testid="stMetricValue"] { font-family: __head_font__; font-size: 2rem; }
 [data-testid="stMetricLabel"] p { color: __muted__; }
-@media (max-width: 700px) { .block-container { padding: 1.6rem 1rem 4rem; } .da-feed-row { grid-template-columns: 1fr; } }
+.stApp button, .stApp [data-testid="stBaseButton-secondary"], .stApp [data-testid="stBaseButton-primary"] { background: #E8DDC9 !important; color: #30291F !important; border: 1px solid #CABA9E !important; box-shadow: none !important; }
+.stApp button:hover, .stApp [data-testid="stBaseButton-secondary"]:hover, .stApp [data-testid="stBaseButton-primary"]:hover { background: #D9C7A9 !important; color: #30291F !important; border-color: #B9A585 !important; }
+.stApp [data-testid="stPageLink-NavLink"] { background: #E8DDC9 !important; color: #30291F !important; border: 1px solid #CABA9E !important; border-radius: 7px !important; }
+.stApp [data-testid="stPageLink-NavLink"]:hover { background: #D9C7A9 !important; color: #30291F !important; }
+.stApp button:focus-visible { outline: 2px solid #9A6B3F !important; outline-offset: 2px; }
+.stApp [data-testid="stPageLink-NavLink"] { color: #30291F !important; }
+.stApp [data-baseweb="select"] > div, .stApp [data-baseweb="input"] > div, .stApp input, .stApp textarea { background: #FBF8F0 !important; color: #30291F !important; border-color: #CABA9E !important; }
+.stApp [data-baseweb="tab"] { color: __muted__; }
+.stApp [data-baseweb="tab"][aria-selected="true"] { color: #30291F; background: #E8DDC9; }
+@media (max-width: 700px) { .block-container { padding: 1.3rem 1rem 3.5rem; } .da-feed-row { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 """
@@ -104,7 +115,7 @@ def apply(mode: str) -> dict:
     css = _BASE
     for key, value in palette.items():
         css = css.replace(f"__{key}__", value)
-    st.markdown(css + (_LIGHT_WIDGETS if mode == "archive" else ""), unsafe_allow_html=True)
+    st.markdown(css, unsafe_allow_html=True)
     st.session_state["_palette"] = palette
     return palette
 
@@ -164,11 +175,22 @@ def style_fig(fig, height: int = 380):
     """Colour a Plotly figure for the current environment."""
     p = palette()
     fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=height,
-        font=dict(family="IBM Plex Sans, Source Sans 3, sans-serif", color=p["text"], size=13),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(251,248,240,0.68)", height=height,
+        font=dict(family="Source Sans 3, sans-serif", color=p["text"], size=14),
         margin=dict(l=10, r=10, t=45, b=10), legend_title_text=None,
-        colorway=[p["accent"], p["accent2"], "#B59F6B", "#D0675F", "#7FB77E", "#8A97AB"],
+        colorway=["#8A5D38", "#A77C54", "#C2A27A", "#D1BC9D", "#735E49", "#B4936A"],
+        title_font=dict(family="Source Serif 4, Georgia, serif", color=p["text"], size=21),
+        hoverlabel=dict(bgcolor="#FBF8F0", bordercolor="#CABA9E", font_color="#30291F"),
     )
+    # Plotly Express assigns defaults directly to traces; recolor those too so every page
+    # stays in the requested warm beige / brown family.
+    warm_colors = ["#8A5D38", "#A77C54", "#C2A27A", "#D1BC9D", "#735E49", "#B4936A"]
+    for index, trace in enumerate(fig.data):
+        color = warm_colors[index % len(warm_colors)]
+        if getattr(trace, "line", None) is not None:
+            trace.update(line_color=color)
+        if getattr(trace, "marker", None) is not None:
+            trace.update(marker_color=color)
     fig.update_xaxes(gridcolor=p["line"], linecolor=p["line"], zerolinecolor=p["line"])
     fig.update_yaxes(gridcolor=p["line"], linecolor=p["line"], zerolinecolor=p["line"])
     return fig
@@ -177,3 +199,4 @@ def style_fig(fig, height: int = 380):
 def show_chart(fig, how_to_read: str, height: int = 380) -> None:
     st.plotly_chart(style_fig(fig, height), width="stretch")
     st.caption(how_to_read)
+

@@ -4,7 +4,7 @@ import plotly.express as px
 import streamlit as st
 
 import theme
-from data_access.research_dataset import PERIODS, load_research_bundle
+from data_access.research_dataset import MONGOLIA_PERIODS, load_research_bundle
 
 theme.apply("observatory")
 bundle = load_research_bundle()
@@ -16,6 +16,17 @@ if not captures.empty:
 
 theme.header("CHAPTER 02 · MONGOLIA'S DIGITAL EVOLUTION", "Mongolia on its own timeline",
              "Trace Mongolian websites independently. Compare their timing and evidence with global developments only when the records support it.")
+
+st.markdown("## Mongolia-specific historical periods")
+st.write("These periods follow Mongolia’s connectivity and policy history; they are not forced into the global web eras.")
+st.dataframe([
+    {"Period": MONGOLIA_PERIODS[0], "Research context": "Gateway era; very low internet access; government, university, and ISP pioneers."},
+    {"Period": MONGOLIA_PERIODS[1], "Research context": "Institutionalization, the ICT Agency, early news portals, and the E-Mongolia national programme."},
+    {"Period": MONGOLIA_PERIODS[2], "Research context": "Broadband growth, private news portals, social media, and e-banking."},
+    {"Period": MONGOLIA_PERIODS[3], "Research context": "4G and mobile-first services, e-receipts, classifieds, and commerce."},
+    {"Period": MONGOLIA_PERIODS[4], "Research context": "The E-Mongolia single portal era, fintech applications, and digital government."},
+], hide_index=True, use_container_width=True)
+st.caption("The historical milestones guide periodization. A domain’s founding date and its first verified Wayback capture remain separate facts.")
 
 websites = sorted(captures["domain"].dropna().unique()) if not captures.empty else []
 selected_rows = int(captures["representative_selected"].sum()) if not captures.empty else 0
@@ -30,10 +41,10 @@ if captures.empty:
 else:
     st.markdown("## Coverage across the research periods")
     counts = (captures.groupby(["domain", "research_period"]).size().rename("records").reset_index())
-    matrix = counts.pivot(index="domain", columns="research_period", values="records").reindex(columns=PERIODS).fillna(0).astype(int)
+    matrix = counts.pivot(index="domain", columns="research_period", values="records").reindex(columns=MONGOLIA_PERIODS).fillna(0).astype(int)
     matrix = matrix.reset_index().rename(columns={"domain": "Website"})
     st.dataframe(matrix, hide_index=True, use_container_width=True)
-    st.caption("A zero means this export contains no record in that period. It does not establish that the site was absent or offline.")
+    st.caption("A zero means this export contains no record in that period. It does not establish that the site was absent or offline. Period bins use Mongolia’s M1–M5 chronology.")
 
     st.markdown("## What the archive records show")
     year_counts = captures.dropna(subset=["year"]).groupby(["year", "domain"]).size().rename("capture records").reset_index()
@@ -74,3 +85,4 @@ with left:
     st.page_link("pages/archive.py", label="Open archive evidence search →")
 with right:
     st.page_link("pages/timeline.py", label="Open capture timeline tool →")
+

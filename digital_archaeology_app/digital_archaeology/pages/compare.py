@@ -3,7 +3,7 @@ import plotly.express as px
 import streamlit as st
 
 import theme
-from data_access.research_dataset import PERIODS, coverage_matrix, dataset_summary, load_research_bundle
+from data_access.research_dataset import GLOBAL_PERIODS, MONGOLIA_PERIODS, coverage_matrix, dataset_summary, load_research_bundle
 
 theme.apply("observatory")
 bundle = load_research_bundle()
@@ -15,9 +15,9 @@ theme.header("ANALYTICAL BRIDGE", "Compare global and Mongolia",
 coverage = coverage_matrix(bundle)
 coverage["dataset_type"] = coverage["dataset_type"].map({"global": "Global", "mongolia": "Mongolia"})
 fig = px.bar(coverage, x="research_period", y="capture records", color="dataset_type", barmode="group",
-             category_orders={"research_period": PERIODS}, title="Archive metadata coverage by dataset and period")
+             category_orders={"research_period": GLOBAL_PERIODS + MONGOLIA_PERIODS}, title="Wayback records across separate research timelines")
 fig.update_layout(xaxis_title="Research period", yaxis_title="Capture records", legend_title="Dataset")
-theme.show_chart(fig, "Counts describe records in the current export. A zero means no record was collected for that group; it is not evidence of zero web activity or technology adoption.", 400)
+theme.show_chart(fig, "Global periods and Mongolia’s M1–M5 periods use different historical boundaries. Counts describe records in this export; a zero is not evidence of zero web activity or technology adoption.", 400)
 
 rows = [
     {"Dataset": "Global", "Candidate websites": summary["candidate_global"],
@@ -48,3 +48,4 @@ st.dataframe([
 
 st.page_link("pages/research.py", label="Review data sources, methods, and gaps →")
 st.page_link("pages/archive_compare.py", label="Compare two archived captures (text evidence tool) →")
+

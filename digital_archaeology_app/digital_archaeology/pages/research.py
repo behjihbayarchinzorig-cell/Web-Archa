@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import theme
-from data_access.research_dataset import PERIODS, dataset_summary, load_research_bundle
+from data_access.research_dataset import GLOBAL_PERIODS, MONGOLIA_PERIODS, dataset_summary, load_research_bundle
 
 theme.apply("archive")
 bundle = load_research_bundle()
@@ -35,6 +35,31 @@ overview = [
     {"Dataset": "Mongolia", "Candidate domains": summary["candidate_mongolia"], "Domains with archive rows": bundle.captures[bundle.captures["dataset_type"] == "mongolia"]["domain"].nunique() if not bundle.captures.empty else 0, "Archive rows": summary["capture_records_mongolia"]},
 ]
 st.dataframe(overview, hide_index=True, use_container_width=True)
+
+st.markdown("## Website registry and archive evidence")
+registry = bundle.seed.copy()
+if not registry.empty:
+    if not bundle.captures.empty:
+        dates = bundle.captures.groupby(["dataset_type", "domain"]).agg(
+            **{"First capture in export": ("year", "min"), "Latest capture in export": ("year", "max"),
+               "Capture rows": ("domain", "size")}
+        ).reset_index()
+        registry = registry.merge(dates, on=["dataset_type", "domain"], how="left")
+    else:
+        registry["First capture in export"] = pd.NA
+        registry["Latest capture in export"] = pd.NA
+        registry["Capture rows"] = 0
+    registry["Archive evidence status"] = registry["Capture rows"].fillna(0).map(
+        lambda n: "Wayback record in saved export" if n else "No record in saved export"
+    )
+    registry["Capture rows"] = registry["Capture rows"].fillna(0).astype(int)
+    cols = ["dataset_type", "website_name", "domain", "industry", "Archive evidence status",
+            "First capture in export", "Latest capture in export", "Capture rows", "source_url"]
+    st.dataframe(registry[cols], column_config={"source_url": st.column_config.LinkColumn("Candidate source")},
+                 hide_index=True, use_container_width=True)
+    st.caption("Candidate inclusion, a documented founding date, and an observed first Wayback capture are separate fields. This saved bundle does not yet provide verified CDX status for every candidate.")
+else:
+    theme.empty_state("Registry is empty", "Add candidate websites to data/websites_seed.csv, with a source URL for each inclusion.")
 
 st.markdown("## Sources and collection dates")
 sources = source_manifest.get("sources", {})
@@ -84,8 +109,9 @@ if export.get("limitation"):
     theme.note(str(export["limitation"]), warn=True)
 
 st.markdown("## Research periods")
-st.dataframe([{"Period": p, "Coverage rule": "Report only when capture metadata exists; no backfilling"} for p in PERIODS],
-             hide_index=True, use_container_width=True)
+period_rows = ([{"Dataset": "Global", "Period": p, "Coverage rule": "Global research bins; no backfilling"} for p in GLOBAL_PERIODS]
+               + [{"Dataset": "Mongolia", "Period": p, "Coverage rule": "M1–M5 national chronology; no backfilling"} for p in MONGOLIA_PERIODS])
+st.dataframe(period_rows, hide_index=True, use_container_width=True)
 
 with st.expander("Files used by the research pages"):
     st.code("""data/websites_seed.csv
@@ -97,3 +123,4 @@ data/web_through_time/wayback_capture_metadata.csv
 data/web_through_time/wayback_representative_captures.csv
 data/web_through_time/wayback_export_manifest.json""", language="text")
     st.write("See `collector/web_through_time.py` for the reproducible collector and `supabase/migrations/0004_web_through_time.sql` for the normalized research schema.")
+
