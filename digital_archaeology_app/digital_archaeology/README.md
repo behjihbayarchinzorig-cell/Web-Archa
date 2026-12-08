@@ -2,7 +2,7 @@
 
 Research question: how has Mongolia's digital ecosystem evolved, and what information is changing, disappearing or being preserved?
 
-This repository holds the **foundation layer** (database schema and core logic) and the **Streamlit web app shell** with all six sections. There is no collection worker and no domain list yet, so the database-backed pages show honest empty states until data exists.
+This repository holds the **foundation layer** (database schema and core logic), a standalone Wayback research collector, and the **Streamlit web app shell** with all six sections.
 
 ## Run the app
 
@@ -29,7 +29,7 @@ To connect a database, copy `.streamlit/secrets.toml.example` to `.streamlit/sec
 
 | Part | File | Status |
 |---|---|---|
-| Database schema | `supabase/migrations/0001_schema.sql` | written, **not run** against Supabase |
+| Database schema | `supabase/migrations/0001_schema.sql`, `0004_web_through_time.sql` | written, **not run** against Supabase |
 | Row Level Security (read-only for the frontend) | `0002_rls.sql` | written, **not run** |
 | Source seed rows | `0003_seed_sources.sql` | written, **not run**; review the access notes |
 | Text extraction, normalization, SHA-256 fingerprint, language heuristic | `core/text_utils.py` | unit-tested |
@@ -58,7 +58,7 @@ python -m unittest discover -s tests -v     # 46 tests, no network needed
 
 ## Setup
 
-1. Create a Supabase project and run the three migrations in order (SQL editor, or `supabase db push`).
+1. Create a Supabase project and run the migrations in order (SQL editor, or `supabase db push`).
 2. In Storage, create a **private** bucket named `extracted-text`.
 3. Frontend secrets (Streamlit): `SUPABASE_URL`, `SUPABASE_ANON_KEY`. The anon key can only read.
 4. Worker secrets (GitHub Actions, later): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`. Never put the service key in Streamlit.
@@ -68,12 +68,23 @@ python -m unittest discover -s tests -v     # 46 tests, no network needed
 
 No domains are seeded. `data/domains_seed_TEMPLATE.csv` shows the columns. Every domain needs a `source_url` pointing to the directory or list it came from. `monitoring_enabled` defaults to **false**: switch it on only after reading the site's robots.txt and terms.
 
+## Web Through Time research collection
+
+Run the historical data collector separately from the app. The curated list is in `data/websites_seed.csv`; `dataset_type` keeps global and Mongolian websites separate. The collector pages through Wayback CDX records, samples captures across available periods, saves HTML and extracted features locally, and resumes from SQLite state.
+
+```powershell
+$env:DA_USER_AGENT = "WebThroughTime/1.0 (research; contact: you@example.org)"
+python -m collector.web_through_time --seed data/websites_seed.csv
+```
+
+Use `--metadata-only` to collect only archive metadata, `--include-current` to keep live homepage observations in a separate table, or `--screenshots` with Playwright Chromium installed. Collection output goes under `data/web_through_time/`. `wayback_capture_metadata.csv` contains the existing 2,487 CDX records for `1212.mn` and `data.mn`; `wayback_representative_captures.csv` contains 24 sampled rows. The manifest records that archived HTML and feature measurements were unavailable when this export was made. No missing periods or feature values were fabricated. The PostgreSQL/Supabase schema is `supabase/migrations/0004_web_through_time.sql`.
+
 ## Known gaps
 
 - The SQL has not been run (no Postgres in the build environment).
 - The CDX `filter` syntax for status codes and the parameters in `core/wayback.py` follow the public CDX documentation as I know it. They need one real query to confirm.
 - The language detector is a heuristic: it recognises Mongolian Cyrillic by the letters Ү/ү and Ө/ө, and leaves other Cyrillic text undetermined.
-- RSS and the collection worker are not written yet.
+- RSS and the legacy live-monitoring worker are not written yet; the Wayback research collector is available at `collector/web_through_time.py`.
 - Common Crawl index lookup is available in Historical Archive. It lists records from one selected periodic crawl and shows WARC metadata; it does not fetch page payloads or indicate live availability.
 - Research Lab → Mongolia context loads the NSO annual internet-use table and Data.mn's historical communications CSV on demand. Streamlit caches these reads for 24 hours; they are not written to Supabase and are clearly separated from website-history records.
 - The light Archive theme overrides Streamlit's widget styles; if a widget looks wrong on a light page, check the `_LIGHT_WIDGETS` block in `theme.py`.

@@ -1,0 +1,22 @@
+dataset_type,domain,website_name,country,industry,description,source_url
+global,google.com,Google,US,search,Search engine,https://about.google/
+global,yahoo.com,Yahoo,US,search,Search portal,https://www.yahoo.com/
+global,wikipedia.org,Wikipedia,Global,education,Collaborative encyclopedia,https://www.wikipedia.org/
+global,bbc.co.uk,BBC,GB,news_media,Public broadcaster,https://www.bbc.co.uk/
+global,nytimes.com,The New York Times,US,news_media,News publisher,https://www.nytimes.com/
+global,amazon.com,Amazon,US,ecommerce,Online marketplace,https://www.amazon.com/
+global,ebay.com,eBay,US,ecommerce,Online marketplace,https://www.ebay.com/
+global,microsoft.com,Microsoft,US,technology,Technology company,https://www.microsoft.com/
+global,mit.edu,MIT,US,education,University,https://www.mit.edu/
+global,nasa.gov,NASA,US,government,Government agency,https://www.nasa.gov/
+global,youtube.com,YouTube,US,entertainment,Video platform,https://www.youtube.com/
+global,reddit.com,Reddit,US,community,Online community,https://www.reddit.com/
+mongolia,1212.mn,Mongolia National Statistics Office,MN,government,Official national statistics portal,https://www.1212.mn/
+mongolia,data.mn,Data MN,MN,public_services,Open data portal,https://data.mn/
+mongolia,montsame.mn,Montsame,MN,news_media,National news agency,https://montsame.mn/
+mongolia,ikon.mn,Ikon,MN,news_media,News publisher,https://ikon.mn/
+mongolia,num.edu.mn,National University of Mongolia,MN,education,University,https://www.num.edu.mn/
+mongolia,must.edu.mn,Mongolian University of Science and Technology,MN,education,University,https://www.must.edu.mn/
+mongolia,golomtbank.com,Golomt Bank,MN,banking,Commercial bank,https://www.golomtbank.com/
+mongolia,khanbank.com,Khan Bank,MN,banking,Commercial bank,https://www.khanbank.com/
+mongolia,shoppy.mn,Shoppy,MN,ecommerce,Online marketplace,https://shoppy.mn/

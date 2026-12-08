@@ -1,0 +1,74 @@
+{
+  "source_file": "data/reference/wayback_captures.json",
+  "source_collected_at": "2026-12-07T02:19:12Z",
+  "domains": {
+    "1212.mn": {
+      "available_reference_rows": 1500,
+      "selected_imported": 12,
+      "earliest": "20120808222310",
+      "latest": "20260518003409",
+      "periods": {
+        "early_web": {
+          "available": false,
+          "capture_count": 0,
+          "selected": 0
+        },
+        "web_2_0": {
+          "available": false,
+          "capture_count": 0,
+          "selected": 0
+        },
+        "mobile_social": {
+          "available": true,
+          "capture_count": 19,
+          "selected": 4
+        },
+        "modern_platforms": {
+          "available": true,
+          "capture_count": 434,
+          "selected": 4
+        },
+        "contemporary": {
+          "available": true,
+          "capture_count": 1047,
+          "selected": 4
+        }
+      },
+      "note": "CDX metadata only; HTML was not available locally"
+    },
+    "data.mn": {
+      "available_reference_rows": 987,
+      "selected_imported": 12,
+      "earliest": "20050402044226",
+      "latest": "20261013095652",
+      "periods": {
+        "early_web": {
+          "available": false,
+          "capture_count": 0,
+          "selected": 0
+        },
+        "web_2_0": {
+          "available": true,
+          "capture_count": 175,
+          "selected": 4
+        },
+        "mobile_social": {
+          "available": true,
+          "capture_count": 537,
+          "selected": 4
+        },
+        "modern_platforms": {
+          "available": false,
+          "capture_count": 0,
+          "selected": 0
+        },
+        "contemporary": {
+          "available": true,
+          "capture_count": 275,
+          "selected": 4
+        }
+      },
+      "note": "CDX metadata only; HTML was not available locally"
+    }
+  }
+}

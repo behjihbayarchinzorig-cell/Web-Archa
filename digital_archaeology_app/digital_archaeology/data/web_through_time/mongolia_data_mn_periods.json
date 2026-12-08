@@ -1,0 +1,34 @@
+{
+  "available_reference_rows": 987,
+  "selected_imported": 12,
+  "earliest": "20050402044226",
+  "latest": "20261013095652",
+  "periods": {
+    "early_web": {
+      "available": false,
+      "capture_count": 0,
+      "selected": 0
+    },
+    "web_2_0": {
+      "available": true,
+      "capture_count": 175,
+      "selected": 4
+    },
+    "mobile_social": {
+      "available": true,
+      "capture_count": 537,
+      "selected": 4
+    },
+    "modern_platforms": {
+      "available": false,
+      "capture_count": 0,
+      "selected": 0
+    },
+    "contemporary": {
+      "available": true,
+      "capture_count": 275,
+      "selected": 4
+    }
+  },
+  "note": "CDX metadata only; HTML was not available locally"
+}

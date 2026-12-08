@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-08T16:14:19.686946+00:00",
+  "source_file": "data/reference/wayback_captures.json",
+  "source_collection_timestamp": "2026-12-07T02:19:12.811595+00:00",
+  "records": 2487,
+  "domains": {
+    "1212.mn": 1500,
+    "data.mn": 987
+  },
+  "representative_records": 24,
+  "datasets_present": [
+    "mongolia"
+  ],
+  "global_records": 0,
+  "html_downloads": 0,
+  "page_feature_records": 0,
+  "limitation": "Internet Archive was returning its Temporarily Offline page during the latest collection attempt; this file exports existing CDX metadata only. Fields absent from the source, including content length, remain blank."
+}
