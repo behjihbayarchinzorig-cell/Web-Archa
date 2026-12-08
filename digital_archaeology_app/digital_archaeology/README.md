@@ -69,27 +69,30 @@ python -m unittest discover -s tests -v     # 46 tests, no network needed
 
 ## Domain list
 
-`data/domains_seed_TEMPLATE.csv` is for the older live-monitoring schema. The Web Through Time candidate list is `data/websites_seed.csv`, with separate `global` and `mongolia` classifications. Its source URLs currently point to the candidate sites; selection rationale and authoritative directory references still need research.
+`data/domains_seed_TEMPLATE.csv` is for the older live-monitoring schema. The Web Through Time registry is `data/websites_seed.csv`: 32 queryable global domains (30 blueprint entries, with BBC and Twitter/X aliases split into hostnames) and 25 Mongolian domains (the 23 blueprint candidates plus 1212.mn and data.mn from the existing export). Founding context, expected capture windows, observed capture dates, provenance, and CDX verification status are separate fields.
 
 ## Web Through Time collection pipeline
 
-The collector is separate from the app and never runs on page load. The seed contains 12 global and 9 Mongolian candidate domains. Only 1212.mn and data.mn currently have Wayback metadata in the processed export; no global capture rows are available yet.
+The collector is separate from the app and never runs on page load. The registry crawl is metadata-only; it does not download HTML. The saved export retains the earlier 1212.mn and data.mn data and adds bounded CDX probes for montsame.mn and num.edu.mn. No global capture rows or page features have been added to the export.
 
 ```powershell
 $env:DA_USER_AGENT = "WebThroughTime/1.0 (research; contact: you@example.org)"
 python -m collector.web_through_time --seed data/websites_seed.csv
 ```
 
-It pages through HTML/HTTP 200 CDX results, retries transient failures with backoff, enforces at least a one second request gap, suppresses duplicate digests, and chooses up to four representative captures per period. Resume state is in `data/web_through_time/web_through_time.sqlite3`; captured HTML, features, CSS evidence, period availability, logs, and failures are stored beside it. Re-running skips captures whose HTML is already saved. Use `--metadata-only` to avoid archived page downloads. `--include-current` stores live homepage measurements separately from historical records. `--screenshots` requires Playwright Chromium (`pip install playwright` and `playwright install chromium`); failures are recorded and replay never falls back to a live site.
+For the research registry, run `python -m collector.collect_registry_metadata --seed data/websites_seed.csv`. It queries Wayback CDX, collapses results to one capture per year, and selects up to three representative years within global G1–G5 or Mongolia M1–M5. It writes the sample and per-domain query outcomes to `data/web_through_time/wayback_capture_metadata.csv` and `wayback_registry_cdx_results.csv`; use `--max-domains N` for a limited run. Requests use delays and retries, but CDX can rate-limit or return the Internet Archive temporary-offline page. A failed query remains visibly unverified.
+
+The broader `collector.web_through_time` pipeline can download selected HTML, extract features/CSS evidence, or render screenshots. Resume state is in `data/web_through_time/web_through_time.sqlite3`; captured HTML, features, CSS evidence, period availability, logs, and failures are stored beside it. Use `--metadata-only` to avoid page downloads. `--screenshots` requires Playwright Chromium; replay never falls back to a live site.
 
 The PostgreSQL/Supabase schema for this independent dataset is `supabase/migrations/0004_web_through_time.sql`. The collector currently writes SQLite locally; loading those rows into Supabase is a separate deployment step. Language uses an HTML `lang` declaration when present and only marks Mongolian on a low-risk Cyrillic letter heuristic; otherwise it remains undetermined. Technology and design labels include evidence and confidence, and CSS measurements describe only retrieved stylesheets.
 
-The 2,487 existing Wayback CDX records are exported to `data/web_through_time/wayback_capture_metadata.csv`; the representative sample is in `wayback_representative_captures.csv`. These currently cover 1212.mn and data.mn only. The export manifest records source date and missing HTML/features; those must not be interpreted as collected page measurements.
+The current CSV has 2,497 metadata rows across four Mongolian domains. The five Montsame rows and five National University of Mongolia rows are bounded CDX probes, not full indexes. The Kima report supplied verified first-capture dates for w3.org and microsoft.com, but those records are not yet in the local capture CSV. The manifest and `wayback_registry_cdx_results.csv` record pending, successful, offline, and timed-out queries. No HTML, screenshots, or page features are included.
 
 ## Known gaps
 
 - The SQL has not been run (no Postgres in the build environment).
-- The last attempted Wayback query returned the Internet Archive's temporary offline page. No archived HTML, screenshots, or page feature rows were collected.
+- A full Wayback CDX sweep is still pending: some requests returned HTTP 503 Temporarily Offline and Microsoft/Golomt requests timed out. Expected date ranges are not treated as verified captures.
+- No archived HTML, screenshots, or page feature rows were collected.
 - The language detector is a heuristic: it recognises Mongolian Cyrillic by the letters Ү/ү and Ө/ө, and leaves other Cyrillic text undetermined.
 - The legacy monitoring worker and RSS collection are not written yet; the Wayback research collector is available under `collector/web_through_time.py`.
 - Common Crawl index lookup is available in Historical Archive. It lists records from one selected periodic crawl and shows WARC metadata; it does not fetch page payloads or indicate live availability.
@@ -103,3 +106,4 @@ The 2,487 existing Wayback CDX records are exported to `data/web_through_time/wa
 2. Connect Supabase (Milestone 3) and test reads.
 3. Candidate domain list, researched from authoritative directories, for approval.
 4. Collection worker (`collector/`) and its scheduled GitHub Actions workflow.
+

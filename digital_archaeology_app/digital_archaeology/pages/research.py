@@ -19,6 +19,13 @@ if collected:
         collected_label = datetime.fromisoformat(collected.replace("Z", "+00:00")).strftime("%d %b %Y %H:%M UTC")
     except ValueError:
         collected_label = str(collected)
+export_collected = export.get("generated_at")
+wayback_collected_label = collected_label
+if export_collected:
+    try:
+        wayback_collected_label = datetime.fromisoformat(str(export_collected).replace("Z", "+00:00")).strftime("%d %b %Y %H:%M UTC")
+    except ValueError:
+        wayback_collected_label = str(export_collected)
 
 theme.header("RESEARCH & DATA", "Show the evidence and its boundaries",
              "Review what was collected, how records were sampled, what can be measured, and where the dataset is incomplete.")
@@ -53,18 +60,33 @@ if not registry.empty:
         lambda n: "Wayback record in saved export" if n else "No record in saved export"
     )
     registry["Capture rows"] = registry["Capture rows"].fillna(0).astype(int)
-    cols = ["dataset_type", "website_name", "domain", "industry", "Archive evidence status",
-            "First capture in export", "Latest capture in export", "Capture rows", "source_url"]
-    st.dataframe(registry[cols], column_config={"source_url": st.column_config.LinkColumn("Candidate source")},
+    filters = st.columns(3)
+    dataset_filter = filters[0].selectbox("Dataset", ["All", "Global", "Mongolia"], key="registry_dataset")
+    priority_filter = filters[1].selectbox("Priority", ["All"] + sorted(registry["research_priority"].dropna().unique()), key="registry_priority")
+    status_filter = filters[2].selectbox("CDX status", ["All"] + sorted(registry["verification_status"].dropna().unique()), key="registry_status")
+    visible = registry.copy()
+    if dataset_filter != "All":
+        visible = visible[visible["dataset_type"] == dataset_filter.lower()]
+    if priority_filter != "All":
+        visible = visible[visible["research_priority"] == priority_filter]
+    if status_filter != "All":
+        visible = visible[visible["verification_status"] == status_filter]
+    st.caption(f"Showing {len(visible)} of {len(registry)} candidate domains. Only CDX-verified domains are eligible for analysis.")
+    cols = ["dataset_type", "website_name", "domain", "industry", "founding_date_documented",
+            "expected_first_capture", "first_archived_capture", "First capture in export",
+            "Latest capture in export", "research_priority", "inclusion_reason",
+            "verification_status", "cdx_query_status", "Capture rows", "source_url"]
+    visible["source_url"] = visible["source_url"].fillna("")
+    st.dataframe(visible[cols], column_config={"source_url": st.column_config.LinkColumn("Wayback calendar")},
                  hide_index=True, use_container_width=True)
-    st.caption("Candidate inclusion, a documented founding date, and an observed first Wayback capture are separate fields. This saved bundle does not yet provide verified CDX status for every candidate.")
+    st.caption("Founding dates and expected windows were transcribed from Kima’s supplied blueprint; they are not capture dates. w3.org and microsoft.com verification is attributed to that report. The saved export now includes bounded CDX probes for montsame.mn and num.edu.mn; most registry domains still need a full query.")
 else:
     theme.empty_state("Registry is empty", "Add candidate websites to data/websites_seed.csv, with a source URL for each inclusion.")
 
 st.markdown("## Sources and collection dates")
 sources = source_manifest.get("sources", {})
 source_rows = [
-    {"Source": "Internet Archive Wayback CDX", "Purpose": "Historical capture timestamps and URLs", "Records": summary["capture_records"], "Collection date": collected_label},
+    {"Source": "Internet Archive Wayback CDX", "Purpose": "Historical capture timestamps and URLs", "Records": summary["capture_records"], "Collection date": wayback_collected_label},
 ]
 if "common_crawl" in sources:
     source_rows.append({"Source": "Common Crawl", "Purpose": "Supplemental crawl index records", "Records": sources["common_crawl"].get("records", 0), "Collection date": str(sources["common_crawl"].get("collection", {}).get("name", "Recorded in manifest"))})
@@ -77,13 +99,13 @@ st.caption("Context series describe national infrastructure and access. They are
 
 st.markdown("## Collection and sampling method")
 st.markdown(
-    "1. Maintain a curated CSV seed with dataset classification, domain, industry, and source URL.\n"
-    "2. Query Wayback CDX for HTML responses with HTTP 200 and page through available records.\n"
-    "3. Identify digest duplicates and select up to four representative captures per available period, retaining earliest and latest records.\n"
-    "4. Save selected archive metadata and HTML locally; extract page structure and design features only from retrieved content.\n"
+    "1. Maintain a curated registry with dataset, domain, expected archive window, inclusion reason, and verification status.\n"
+    "2. Query Wayback CDX for HTTP 200 HTML captures; expected windows remain candidates until CDX returns records.\n"
+    "3. The registry collector collapses the index to one capture per year, then selects up to three representative years in each dataset-specific period.\n"
+    "4. Save capture metadata locally. Archived HTML and page features are a separate stage and are not downloaded by the registry collector.\n"
     "5. Keep live-site observations separate from historical captures. The interface reads processed files and does not scrape when opened."
 )
-st.caption(f"The current saved reference bundle reports its source collection time as {collected_label}. The recent Web Through Time export contains metadata only.")
+st.caption(f"The export contains the existing 1212.mn and data.mn records plus a bounded five-capture Montsame CDX probe, collected {wayback_collected_label}. No archived HTML was downloaded.")
 
 st.markdown("## Feature definitions and readiness")
 definitions = [
@@ -99,10 +121,10 @@ limit1, limit2 = st.columns(2, gap="large")
 with limit1:
     st.markdown("### What the archive records mean")
     st.write("A recorded capture proves that the archive indexed that URL and timestamp. A missing period means the current export contains no indexed record for that group; it does not prove the website did not exist or was offline.")
-    st.write("The source bundle is limited to `1212.mn` and `data.mn` for Wayback. It does not yet support representative global-versus-Mongolia technology comparisons.")
+    st.write("Saved capture metadata currently covers `1212.mn`, `data.mn`, and a bounded five-record `montsame.mn` CDX probe. It does not yet support representative global-versus-Mongolia technology comparisons.")
 with limit2:
     st.markdown("### Known gaps")
-    st.write("Global capture rows: 0. Archived HTML downloads in this export: 0. Extracted page features: 0. Screenshot records: 0.")
+    st.write(f"Global capture rows: {summary['capture_records_global']}. Archived HTML downloads: {summary['html_downloads']}. Extracted page features: {summary['page_feature_records']}. Screenshot records: {export.get('screenshots', 0)}.")
     st.write("The historical seed list is a candidate set. Its inclusion rationale and authoritative directory references need further documentation before analytical claims are drawn.")
 
 if export.get("limitation"):
@@ -121,6 +143,7 @@ data/reference/nso_internet_users.csv
 data/reference/telecommunications-national-en.csv
 data/web_through_time/wayback_capture_metadata.csv
 data/web_through_time/wayback_representative_captures.csv
-data/web_through_time/wayback_export_manifest.json""", language="text")
-    st.write("See `collector/web_through_time.py` for the reproducible collector and `supabase/migrations/0004_web_through_time.sql` for the normalized research schema.")
+data/web_through_time/wayback_export_manifest.json
+data/web_through_time/wayback_registry_cdx_results.csv""", language="text")
+    st.write("See `collector/collect_registry_metadata.py` for the metadata-only CDX pass, `collector/web_through_time.py` for the archive collector, and `supabase/migrations/0004_web_through_time.sql` for the normalized research schema.")
 

@@ -31,10 +31,10 @@ stats[2].metric("Global capture rows", f"{summary['capture_records_global']:,}")
 stats[3].metric("Page features extracted", f"{summary['page_feature_records']:,}")
 st.caption("These are saved collection counts. A candidate domain is not counted as an archived record until a capture appears in the export.")
 
-st.markdown("## The archive has its own weather")
+st.markdown("## A trace is not the whole weather")
 st.markdown(
-    '<div class="da-story-prose">Some years are dense with saved records; others are quiet. That rhythm can come from archive crawling and collection coverage. '
-    'It should not be read as a measure of how active a website—or Mongolia’s internet—was.</div>',
+    '<div class="da-story-prose">These dots mark years when at least one capture appears in our saved export. A blank is a gap in this file, not proof a site disappeared. '
+    'Collection depth also differs by domain: some rows come from an existing index export; the new Montsame rows are a five-record CDX probe.</div>',
     unsafe_allow_html=True,
 )
 
@@ -48,11 +48,13 @@ if not mongolia.empty:
     if shown.empty:
         theme.empty_state("Choose a site to see its saved timeline", "The chart uses capture rows in this local export.")
     else:
-        fig = px.bar(shown, x="year", y="Wayback index records", color="domain", barmode="group",
-                     category_orders={"domain": domains}, title="Saved Wayback index records by year")
+        fig = px.scatter(shown, x="year", y="domain", color="domain", size_max=10,
+                         custom_data=["Wayback index records"], category_orders={"domain": domains},
+                         title="Years represented in the saved Wayback export")
+        fig.update_traces(marker={"size": 10}, hovertemplate="%{x}<br>%{y}<br>%{customdata[0]} saved index rows<extra></extra>")
         fig.update_xaxes(dtick=2, title="Year of capture")
-        fig.update_yaxes(title="Index records in export")
-        theme.show_chart(fig, f"Each bar counts Wayback index rows for a site in the saved export. The sample covers {len(domains)} Mongolian domains; it is not a measure of visits or site activity.", 420)
+        fig.update_yaxes(title="")
+        theme.show_chart(fig, f"Each dot means at least one capture row is saved for that year. This export currently covers {len(domains)} Mongolian domains; it does not measure visits or site activity.", 420)
 
     if not yearly.empty:
         first_year = int(yearly["year"].min())

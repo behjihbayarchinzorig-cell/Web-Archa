@@ -24,9 +24,12 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 CDX_URL = "https://web.archive.org/cdx/search/cdx"
-PERIODS = ((1990, 1999, "early_web"), (2000, 2009, "web_2_0"),
-           (2010, 2015, "mobile_social"), (2016, 2020, "modern_platforms"),
-           (2021, 2026, "contemporary"))
+GLOBAL_PERIODS = ((1990, 1999, "G1"), (2000, 2009, "G2"),
+                  (2010, 2015, "G3"), (2016, 2020, "G4"),
+                  (2021, 2026, "G5"))
+MONGOLIA_PERIODS = ((1996, 2000, "M1"), (2001, 2007, "M2"),
+                    (2008, 2013, "M3"), (2014, 2019, "M4"),
+                    (2020, 2026, "M5"))
 FIELDS = "timestamp,original,mimetype,statuscode,digest,length"
 LOG = logging.getLogger("web_through_time")
 
@@ -81,7 +84,10 @@ class CDXCollector:
         output, page = [], 0
         while True:
             params = {"url": domain, "matchType": "domain", "output": "json", "fl": FIELDS,
-                      "filter": ["statuscode:200", "mimetype:text/html"], "pageSize": "50", "page": str(page)}
+                      "filter": ["statuscode:200", "mimetype:text/html"],
+                      # One representative capture per year keeps large domains such as
+                      # microsoft.com queryable while preserving long-term coverage.
+                      "collapse": "timestamp:4", "pageSize": "1000", "page": str(page)}
             rows = json.loads(self.get(CDX_URL, params).text or "[]")
             if not rows or len(rows) < 2:
                 break
@@ -104,11 +110,13 @@ class CDXCollector:
         return sorted(output, key=lambda c: (c.timestamp, c.original_url))
 
 
-def choose_representatives(captures: list[Capture], per_period: int = 4) -> tuple[list[Capture], dict]:
+def choose_representatives(captures: list[Capture], per_period: int = 4,
+                           dataset_type: str = "global") -> tuple[list[Capture], dict]:
     """Select captures spaced through each period, suppressing within-period digest duplicates."""
     ordered = sorted(captures, key=lambda x: (x.timestamp, x.original_url))
     selected, periods = [], {}
-    for start, end, name in PERIODS:
+    periods = MONGOLIA_PERIODS if dataset_type == "mongolia" else GLOBAL_PERIODS
+    for start, end, name in periods:
         available = [c for c in ordered if start <= int(c.timestamp[:4]) <= end]
         in_period, seen = [], set()
         for c in available:
@@ -288,7 +296,7 @@ def collect(seed: Path, output: Path, user_agent: str, per_period: int = 4, incl
                 db.execute("INSERT INTO current_sites(website_id,collected_at,current_url,collection_status) VALUES(?,?,?,?)",(wid,datetime.now(timezone.utc).isoformat(),current_url,"failed: "+str(exc))); db.commit()
         try:
             all_captures = client.query(site["domain"])
-            selected, availability = choose_representatives(all_captures, per_period)
+            selected, availability = choose_representatives(all_captures, per_period, site["dataset_type"])
             LOG.info("%s: %s CDX rows, %s selected; periods=%s", site["domain"],len(all_captures),len(selected),availability)
             for cap in selected:
                 key = (wid,cap.timestamp,cap.original_url)
@@ -365,3 +373,4 @@ def main():
     collect(a.seed,a.output,a.user_agent,a.per_period,not a.metadata_only,a.include_current,a.screenshots)
 
 if __name__ == "__main__": main()
+

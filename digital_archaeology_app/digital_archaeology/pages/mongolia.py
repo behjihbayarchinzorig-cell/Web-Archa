@@ -40,7 +40,9 @@ else:
     ).reset_index().sort_values("First year in export"))
 
     st.markdown("## The first traces arrive at different times")
-    st.markdown('<div class="da-story-prose">Within this saved sample, the earliest record for <em>data.mn</em> is 2005; for <em>1212.mn</em>, it is 2012. Those are first dates in this export, not the websites’ launch dates.</div>', unsafe_allow_html=True)
+    if not site_summary.empty:
+        earliest = site_summary.iloc[0]
+        st.write(f"The earliest trace in the current export is {earliest['domain']} ({int(earliest['First year in export'])}). These are first dates in this export, not the websites’ launch dates.")
     st.dataframe(site_summary, hide_index=True, use_container_width=True)
 
     selected_domain = st.selectbox("Follow one site through the archive", domains, key="mongolia_story_domain")
@@ -50,7 +52,10 @@ else:
     fig = px.bar(yearly, x="year", y="Wayback index rows", title=f"The saved archive trace for {selected_domain}")
     fig.update_xaxes(dtick=1, title="Capture year")
     fig.update_yaxes(title="Index rows")
-    theme.show_chart(fig, "Blank years mean no capture row in this export for that year. They do not prove that the site was offline or absent.", 390)
+    limited_probe = site_rows["feature_status"].astype(str).str.contains("CDX probe limit=5", case=False).any()
+    chart_note = ("Montsame is a bounded five-record CDX probe, so this plot shows only those returned records—not its full Wayback history."
+                  if limited_probe else "Blank years mean no capture row in this export for that year. They do not prove that the site was offline or absent.")
+    theme.show_chart(fig, chart_note, 390)
 
     st.markdown("## Read a capture, not just a count")
     st.markdown('<div class="da-story-prose">Pick an archived snapshot to inspect its timestamp and open the original Wayback record. Captures repeat across years and can differ in content; they are the raw material for the next research stage.</div>', unsafe_allow_html=True)

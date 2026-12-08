@@ -1,18 +1,29 @@
 {
-  "generated_at": "2026-12-08T16:14:19.686946+00:00",
-  "source_file": "data/reference/wayback_captures.json",
-  "source_collection_timestamp": "2026-12-07T02:19:12.811595+00:00",
-  "records": 2487,
+  "generated_at": "2026-12-09",
+  "source_file": "Combined local Wayback export plus bounded montsame.mn CDX probe",
+  "source_collection_timestamp": "2026-12-09",
+  "records": 2497,
   "domains": {
     "1212.mn": 1500,
-    "data.mn": 987
+    "data.mn": 987,
+    "montsame.mn": 5,
+    "num.edu.mn": 5
   },
-  "representative_records": 24,
+  "representative_records": 30,
   "datasets_present": [
     "mongolia"
   ],
   "global_records": 0,
   "html_downloads": 0,
   "page_feature_records": 0,
-  "limitation": "Internet Archive was returning its Temporarily Offline page during the latest collection attempt; this file exports existing CDX metadata only. Fields absent from the source, including content length, remain blank."
+  "limitation": "Bounded CDX probes added five Montsame and five National University of Mongolia captures. gov.mn returned HTTP 503 Temporarily Offline, Microsoft timed out, and other registry domains are pending. No HTML or page features were downloaded.",
+  "registry_domains": 57,
+  "collection_method": "Metadata-only Wayback CDX evidence. Existing 1212.mn/data.mn records retained; montsame.mn bounded CDX probe returned five HTTP 200 HTML captures (2002–2006), three marked representative. Full registry crawl pending.",
+  "registry_domains_queried": 5,
+  "registry_domains_with_captures": 2,
+  "registry_domains_query_failed": 2,
+  "registry_domains_pending": 52,
+  "registry_domains_no_matching_captures": 0,
+  "registry_domains_temporarily_offline": 1
 }
+
