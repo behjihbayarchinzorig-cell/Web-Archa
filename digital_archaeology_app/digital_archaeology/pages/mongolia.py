@@ -53,7 +53,7 @@ else:
     fig.update_xaxes(dtick=1, title="Capture year")
     fig.update_yaxes(title="Index rows")
     limited_probe = site_rows["feature_status"].astype(str).str.contains("CDX probe limit=5", case=False).any()
-    chart_note = ("Montsame is a bounded five-record CDX probe, so this plot shows only those returned records—not its full Wayback history."
+    chart_note = (f"{selected_domain} is a bounded five-record CDX probe, so this plot shows only those returned records—not its full Wayback history."
                   if limited_probe else "Blank years mean no capture row in this export for that year. They do not prove that the site was offline or absent.")
     theme.show_chart(fig, chart_note, 390)
 

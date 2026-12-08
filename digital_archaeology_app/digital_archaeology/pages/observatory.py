@@ -34,7 +34,7 @@ st.caption("These are saved collection counts. A candidate domain is not counted
 st.markdown("## A trace is not the whole weather")
 st.markdown(
     '<div class="da-story-prose">These dots mark years when at least one capture appears in our saved export. A blank is a gap in this file, not proof a site disappeared. '
-    'Collection depth also differs by domain: some rows come from an existing index export; the new Montsame rows are a five-record CDX probe.</div>',
+    'Collection depth also differs by domain: some rows come from an existing index export; Montsame and the National University of Mongolia have five-record CDX probes.</div>',
     unsafe_allow_html=True,
 )
 
