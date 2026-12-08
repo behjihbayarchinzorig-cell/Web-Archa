@@ -1,72 +1,108 @@
-"""Home page for the Web Through Time research observatory."""
+"""Editorial, data-led opening story for Web Through Time."""
 import plotly.express as px
 import streamlit as st
 
 import theme
-from data_access.research_dataset import GLOBAL_PERIODS, MONGOLIA_PERIODS, capture_counts, dataset_summary, load_research_bundle
+from data_access.research_dataset import GLOBAL_PERIODS, MONGOLIA_PERIODS, dataset_summary, load_research_bundle
 
 theme.apply("observatory")
 bundle = load_research_bundle()
 summary = dataset_summary(bundle)
+captures = bundle.captures.copy()
+mongolia = captures[captures["dataset_type"] == "mongolia"].copy() if not captures.empty else captures
 
 theme.header(
-    "GLOBAL WEB EVOLUTION · MONGOLIA'S DIGITAL HISTORY",
-    "How the web grew up — and how Mongolia joined it.",
-    "A research observatory comparing international web history with Mongolia’s distinct digital timeline, grounded in archived records and explicit about gaps in the evidence.",
+    "WEB THROUGH TIME · AN EVIDENCE-LED STORY",
+    "A website has two histories.",
+    "When it appeared on the web—and when the archive managed to remember it. This project follows both, and keeps the gaps visible.",
 )
 
 st.markdown(
-    '<div class="da-observatory-start"><div class="kicker">A DIGITAL HISTORY, BUILT FROM EVIDENCE</div>'
-    '<div class="title">Explore what changed, when it changed, and where the record is incomplete.</div>'
-    '<div class="copy">Wayback captures and documented historical sources support the research. The current export contains Mongolian metadata only; '
-    'verified global captures and page-level measurements are still being assembled.</div></div>',
+    '<div class="da-story-lede">The Wayback Machine is not a complete recording of the internet. Its traces tell us what was captured, when, and for which sites. '
+    'They do not tell us how many people visited, or whether a missing page was offline.</div>',
     unsafe_allow_html=True,
 )
 
-global_col, mongolia_col = st.columns(2, gap="large")
-with global_col:
-    st.markdown("### 01 · Global Web Evolution")
-    st.write("Follow design, technology, structure, and functionality across five global research periods.")
-    st.metric("Candidate websites", f"{summary['candidate_global']:,}")
-    st.caption(f"Capture records available: {summary['capture_records_global']:,}. No global capture records are in the current export.")
-    st.page_link("pages/global_web.py", label="Explore Global Web →")
-with mongolia_col:
-    st.markdown("### 02 · Mongolia’s Digital Evolution")
-    st.write("Follow Mongolia’s M1–M5 chronology, shaped by connectivity, institutions, mobile adoption, and digital government.")
-    st.metric("Websites with capture records", f"{summary['websites_with_capture_metadata']:,}")
-    st.caption(f"{summary['capture_records_mongolia']:,} capture metadata rows; {summary['representative_records']:,} representative records.")
-    st.page_link("pages/mongolia.py", label="Explore Mongolia →")
+st.markdown("## First, the collection we actually have")
+stats = st.columns(4)
+stats[0].metric("Sites with Wayback records", f"{summary['websites_with_capture_metadata']:,}")
+stats[1].metric("Index records", f"{summary['capture_records']:,}")
+stats[2].metric("Global capture rows", f"{summary['capture_records_global']:,}")
+stats[3].metric("Page features extracted", f"{summary['page_feature_records']:,}")
+st.caption("These are saved collection counts. A candidate domain is not counted as an archived record until a capture appears in the export.")
 
-st.markdown("## Research coverage so far")
-metrics = st.columns(4)
-metrics[0].metric("Candidate sites", f"{summary['candidate_sites']:,}")
-metrics[1].metric("Archive metadata rows", f"{summary['capture_records']:,}")
-metrics[2].metric("HTML pages downloaded", f"{summary['html_downloads']:,}")
-metrics[3].metric("Page feature records", f"{summary['page_feature_records']:,}")
-st.caption("Capture counts describe records in this export, not the number of active websites or web activity. Missing records remain unknown.")
+st.markdown("## The archive has its own weather")
+st.markdown(
+    '<div class="da-story-prose">Some years are dense with saved records; others are quiet. That rhythm can come from archive crawling and collection coverage. '
+    'It should not be read as a measure of how active a website—or Mongolia’s internet—was.</div>',
+    unsafe_allow_html=True,
+)
 
-counts = capture_counts(bundle)
-if not counts.empty:
-    fig = px.bar(counts, x="research_period", y="records", color="dataset_type", barmode="group",
-                 category_orders={"research_period": GLOBAL_PERIODS + MONGOLIA_PERIODS},
-                 title="Wayback metadata coverage by research period")
-    fig.update_layout(xaxis_title="Research period", yaxis_title="Capture metadata records", legend_title="Dataset")
-    theme.show_chart(fig, "These bars describe the exported archive records. A missing bar is missing collection evidence, not zero web activity.", 390)
+if not mongolia.empty:
+    yearly = (mongolia.dropna(subset=["year"]).groupby(["year", "domain"]).size()
+              .rename("Wayback index records").reset_index())
+    yearly["year"] = yearly["year"].astype(int)
+    domains = sorted(yearly["domain"].unique())
+    chosen = st.multiselect("Sites in the exhibit", domains, default=domains, key="home_timeline_domains")
+    shown = yearly[yearly["domain"].isin(chosen)]
+    if shown.empty:
+        theme.empty_state("Choose a site to see its saved timeline", "The chart uses capture rows in this local export.")
+    else:
+        fig = px.bar(shown, x="year", y="Wayback index records", color="domain", barmode="group",
+                     category_orders={"domain": domains}, title="Saved Wayback index records by year")
+        fig.update_xaxes(dtick=2, title="Year of capture")
+        fig.update_yaxes(title="Index records in export")
+        theme.show_chart(fig, f"Each bar counts Wayback index rows for a site in the saved export. The sample covers {len(domains)} Mongolian domains; it is not a measure of visits or site activity.", 420)
 
-st.markdown("## Follow the research")
-left, right = st.columns(2, gap="large")
+    if not yearly.empty:
+        first_year = int(yearly["year"].min())
+        last_year = int(yearly["year"].max())
+        n_years = yearly["year"].nunique()
+        st.markdown(
+            f'<div class="da-story-claim"><span class="da-story-claim-label">WHAT THE SAVED RECORD SHOWS</span>'
+            f'<strong>{first_year}–{last_year}</strong><span> is the year range represented in this export, across {len(domains)} Mongolian domains and {n_years} distinct capture years.</span></div>',
+            unsafe_allow_html=True,
+        )
+else:
+    theme.empty_state("The timeline is waiting for archived records", "No Wayback capture rows are currently loaded into this research export.")
+
+st.markdown("## Two histories, kept separate")
+left, right = st.columns([1, 1], gap="large")
 with left:
-    st.markdown("### Compare the two histories")
-    st.write("Compare capture coverage now; compare technologies and design once the required page features exist.")
-    st.page_link("pages/compare.py", label="Open Comparison →")
+    st.markdown("### When a site was founded")
+    st.markdown('<div class="da-story-prose">A company, ministry, or university may predate its website by decades. An organization’s founding date is historical context—not evidence that a web page existed.</div>', unsafe_allow_html=True)
 with right:
-    st.markdown("### See how the dataset was built")
-    st.write("Review source dates, selection rules, feature definitions, and the records still missing.")
-    st.page_link("pages/research.py", label="Open Research & Data →")
+    st.markdown("### When the archive captured it")
+    st.markdown('<div class="da-story-prose">A first capture date means the earliest record found in a specific archive export. It is not automatically the site’s launch date or its first-ever presence online.</div>', unsafe_allow_html=True)
 
-st.markdown("## Findings status")
+st.markdown("## Mongolia needs its own timeline")
+st.markdown(
+    '<div class="da-story-prose">The Mongolian chapters use periods shaped by local connectivity and institutions. The global periods stay separate, so a global milestone does not get mistaken for a Mongolian one.</div>',
+    unsafe_allow_html=True,
+)
+periods = ([{"Dataset": "Global", "Period": p} for p in GLOBAL_PERIODS]
+           + [{"Dataset": "Mongolia", "Period": p} for p in MONGOLIA_PERIODS])
+st.dataframe(periods, hide_index=True, use_container_width=True)
+
+st.markdown("## Explore the evidence")
+st.markdown('<div class="da-story-prose">Choose a chapter to inspect sites, capture records, and the collection gaps behind each comparison.</div>', unsafe_allow_html=True)
+col1, col2, col3 = st.columns(3, gap="large")
+with col1:
+    st.markdown("### Global web")
+    st.write("A candidate set is ready; no global Wayback rows are in this export yet.")
+    st.page_link("pages/global_web.py", label="Enter the global chapter →")
+with col2:
+    st.markdown("### Mongolia")
+    st.write("Inspect the archived `.mn` sites on Mongolia’s own timeline.")
+    st.page_link("pages/mongolia.py", label="Enter the Mongolia chapter →")
+with col3:
+    st.markdown("### Research notes")
+    st.write("Browse the candidate registry, methods, and missing evidence.")
+    st.page_link("pages/research.py", label="Open data & methodology →")
+
+st.markdown("## What this collection cannot show yet")
 theme.empty_state(
-    "No cross-dataset findings published yet",
-    "The current archive export contains Mongolian capture metadata only and no extracted HTML features. The platform will show adoption or design trends only when comparable measurements exist.",
+    "No page-design findings are available yet",
+    f"The export has {summary['html_downloads']:,} archived HTML downloads, {summary['page_feature_records']:,} extracted feature rows, and no verified global capture rows. We can describe saved archive coverage; we cannot yet tell a comparative story about design, technology adoption, or layout evolution.",
 )
 

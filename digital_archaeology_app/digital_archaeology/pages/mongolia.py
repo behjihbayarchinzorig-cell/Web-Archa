@@ -1,4 +1,4 @@
-"""Chapter 02: Mongolia's independent digital evolution."""
+"""Mongolia chapter: an editorial walk through its saved Wayback record."""
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -13,76 +13,86 @@ seed = bundle.seed[bundle.seed["dataset_type"] == "mongolia"].copy() if not bund
 if not captures.empty:
     captures["captured_at"] = pd.to_datetime(captures["timestamp"], format="%Y%m%d%H%M%S", errors="coerce", utc=True)
     captures["year"] = captures["year"].fillna(captures["captured_at"].dt.year)
+    captures["year"] = pd.to_numeric(captures["year"], errors="coerce")
 
-theme.header("CHAPTER 02 · MONGOLIA'S DIGITAL EVOLUTION", "Mongolia on its own timeline",
-             "Trace Mongolian websites independently. Compare their timing and evidence with global developments only when the records support it.")
-
-st.markdown("## Mongolia-specific historical periods")
-st.write("These periods follow Mongolia’s connectivity and policy history; they are not forced into the global web eras.")
-st.dataframe([
-    {"Period": MONGOLIA_PERIODS[0], "Research context": "Gateway era; very low internet access; government, university, and ISP pioneers."},
-    {"Period": MONGOLIA_PERIODS[1], "Research context": "Institutionalization, the ICT Agency, early news portals, and the E-Mongolia national programme."},
-    {"Period": MONGOLIA_PERIODS[2], "Research context": "Broadband growth, private news portals, social media, and e-banking."},
-    {"Period": MONGOLIA_PERIODS[3], "Research context": "4G and mobile-first services, e-receipts, classifieds, and commerce."},
-    {"Period": MONGOLIA_PERIODS[4], "Research context": "The E-Mongolia single portal era, fintech applications, and digital government."},
-], hide_index=True, use_container_width=True)
-st.caption("The historical milestones guide periodization. A domain’s founding date and its first verified Wayback capture remain separate facts.")
-
-websites = sorted(captures["domain"].dropna().unique()) if not captures.empty else []
-selected_rows = int(captures["representative_selected"].sum()) if not captures.empty else 0
-c1, c2, c3 = st.columns(3)
-c1.metric("Mongolian candidate sites", f"{len(seed):,}")
-c2.metric("Sites with archive metadata", f"{len(websites):,}")
-c3.metric("Capture metadata rows", f"{len(captures):,}")
-st.caption(f"The current export includes {selected_rows:,} representative rows. These counts describe archived records, not national web activity.")
+theme.header(
+    "CHAPTER 02 · MONGOLIA",
+    "Mongolia’s web, as the archive remembers it.",
+    "A guided look at the Mongolian Wayback records in this export. Each trace is a captured page—not a census of the country’s web.",
+)
+st.markdown(
+    '<div class="da-story-lede">The sample is small, but the records let us ask a useful question: when did these sites become visible in the archive, and where does that record go quiet?</div>',
+    unsafe_allow_html=True,
+)
 
 if captures.empty:
-    theme.empty_state("No Mongolian archive records loaded", "The chapter is ready for historical metadata and processed page features.")
+    theme.empty_state("No Mongolian archive records loaded", "This chapter will turn the saved capture index into an interactive story when records are available.")
 else:
-    st.markdown("## Coverage across the research periods")
-    counts = (captures.groupby(["domain", "research_period"]).size().rename("records").reset_index())
-    matrix = counts.pivot(index="domain", columns="research_period", values="records").reindex(columns=MONGOLIA_PERIODS).fillna(0).astype(int)
-    matrix = matrix.reset_index().rename(columns={"domain": "Website"})
-    st.dataframe(matrix, hide_index=True, use_container_width=True)
-    st.caption("A zero means this export contains no record in that period. It does not establish that the site was absent or offline. Period bins use Mongolia’s M1–M5 chronology.")
+    domains = sorted(captures["domain"].dropna().unique())
+    stats = st.columns(3)
+    stats[0].metric("Domains in the export", f"{len(domains):,}")
+    stats[1].metric("Wayback index rows", f"{len(captures):,}")
+    stats[2].metric("Capture years represented", f"{captures['year'].nunique():,}")
+    st.caption("These totals describe this export only. They do not measure the number of Mongolian websites or how often people used them.")
 
-    st.markdown("## What the archive records show")
-    year_counts = captures.dropna(subset=["year"]).groupby(["year", "domain"]).size().rename("capture records").reset_index()
-    year_counts["year"] = year_counts["year"].astype(int)
-    fig = px.line(year_counts, x="year", y="capture records", color="domain", markers=True,
-                  title="Wayback capture records by year")
-    fig.update_layout(xaxis_title="Year of archived capture", yaxis_title="Records", legend_title="Website")
-    theme.show_chart(fig, "This is the coverage in the saved CDX export. It is not a measure of page traffic, popularity, or national internet use.", 390)
+    site_summary = (captures.dropna(subset=["year"]).groupby("domain").agg(
+        **{"First year in export": ("year", "min"), "Latest year in export": ("year", "max"), "Index rows": ("timestamp", "size")}
+    ).reset_index().sort_values("First year in export"))
 
-    selected_domain = st.selectbox("Inspect a website", websites, key="mongolia_domain")
-    site_rows = captures[captures["domain"] == selected_domain].sort_values("captured_at")
-    first, last = site_rows["captured_at"].min(), site_rows["captured_at"].max()
-    info1, info2, info3 = st.columns(3)
-    info1.metric("Indexed capture records", f"{len(site_rows):,}")
-    info2.metric("Earliest available in export", first.strftime("%Y-%m-%d") if pd.notna(first) else "Unknown")
-    info3.metric("Latest available in export", last.strftime("%Y-%m-%d") if pd.notna(last) else "Unknown")
-    shown = site_rows.sort_values("captured_at", ascending=False).head(15)
-    view = shown[["timestamp", "original_url", "archive_url", "research_period", "representative_selected"]].copy()
-    view["timestamp"] = shown["captured_at"].dt.strftime("%Y-%m-%d")
-    view.columns = ["Capture date", "Original URL", "Wayback record", "Research period", "Representative sample"]
-    st.dataframe(view, column_config={"Wayback record": st.column_config.LinkColumn("Wayback record")},
-                 hide_index=True, use_container_width=True)
+    st.markdown("## The first traces arrive at different times")
+    st.markdown('<div class="da-story-prose">Within this saved sample, the earliest record for <em>data.mn</em> is 2005; for <em>1212.mn</em>, it is 2012. Those are first dates in this export, not the websites’ launch dates.</div>', unsafe_allow_html=True)
+    st.dataframe(site_summary, hide_index=True, use_container_width=True)
 
-    st.markdown("## Page analysis status")
-    features = int(bundle.export_manifest.get("page_feature_records", 0))
-    html_downloads = int(bundle.export_manifest.get("html_downloads", 0))
-    if not html_downloads or not features:
-        theme.empty_state("Capture metadata is available; page measurements are not", f"HTML pages downloaded: {html_downloads}. Extracted page feature records: {features}. Design and technology comparisons remain unavailable.")
+    selected_domain = st.selectbox("Follow one site through the archive", domains, key="mongolia_story_domain")
+    site_rows = captures[captures["domain"] == selected_domain].copy().dropna(subset=["year"])
+    yearly = site_rows.groupby("year").size().rename("Wayback index rows").reset_index()
+    yearly["year"] = yearly["year"].astype(int)
+    fig = px.bar(yearly, x="year", y="Wayback index rows", title=f"The saved archive trace for {selected_domain}")
+    fig.update_xaxes(dtick=1, title="Capture year")
+    fig.update_yaxes(title="Index rows")
+    theme.show_chart(fig, "Blank years mean no capture row in this export for that year. They do not prove that the site was offline or absent.", 390)
+
+    st.markdown("## Read a capture, not just a count")
+    st.markdown('<div class="da-story-prose">Pick an archived snapshot to inspect its timestamp and open the original Wayback record. Captures repeat across years and can differ in content; they are the raw material for the next research stage.</div>', unsafe_allow_html=True)
+    choices = site_rows.sort_values("captured_at", ascending=False).copy()
+    choices["capture_key"] = choices["timestamp"].astype(str)
+    selected_key = st.selectbox(
+        "Capture snapshot", choices["capture_key"].tolist(),
+        format_func=lambda value: f"{value[:4]}-{value[4:6]}-{value[6:8]} {value[8:10]}:{value[10:12]}:{value[12:14]} UTC",
+        key="mongolia_story_capture",
+    )
+    selected = choices[choices["capture_key"] == selected_key].iloc[0]
+    selected_date = selected["captured_at"].strftime("%Y-%m-%d %H:%M:%S UTC")
+    detail = st.columns([1, 2, 1])
+    detail[0].metric("Captured", selected_date)
+    detail[1].write("Original URL", selected["original_url"])
+    detail[2].link_button("Open in Wayback ↗", selected["archive_url"], use_container_width=True)
+    st.caption("The current collection contains capture metadata only. Archived HTML, screenshots, and extracted page features have not been added to this export.")
+
+    st.markdown("## Put those years in Mongolia’s context")
+    st.markdown('<div class="da-story-prose">These local periods follow the connectivity and public-service timeline from the research blueprint. They keep Mongolian developments readable on their own terms.</div>', unsafe_allow_html=True)
+    st.dataframe([
+        {"Period": MONGOLIA_PERIODS[0], "Historical frame": "Gateway era; access was still rare."},
+        {"Period": MONGOLIA_PERIODS[1], "Historical frame": "Institutionalization, early portals, and national e-government planning."},
+        {"Period": MONGOLIA_PERIODS[2], "Historical frame": "Broadband growth, news portals, social media, and e-banking."},
+        {"Period": MONGOLIA_PERIODS[3], "Historical frame": "Mobile-first services, e-receipts, classifieds, and commerce."},
+        {"Period": MONGOLIA_PERIODS[4], "Historical frame": "Digital government portals and fintech platforms."},
+    ], hide_index=True, use_container_width=True)
+    st.caption("Period context is a research framework; it does not imply a capture exists for every year or category.")
+
+st.markdown("## The missingness matters")
+features = int(bundle.export_manifest.get("page_feature_records", 0))
+html_downloads = int(bundle.export_manifest.get("html_downloads", 0))
+theme.empty_state(
+    "This chapter can tell a capture story today",
+    f"It cannot yet compare visual design or technology: {html_downloads} archived HTML pages and {features} extracted feature rows are available in the current export. The next exhibits need downloaded snapshots and screenshot evidence.",
+)
 
 if not seed.empty:
-    with st.expander("Mongolian research candidates"):
+    with st.expander("All Mongolia research candidates"):
         st.dataframe(seed[["website_name", "domain", "industry", "source_url"]],
                      column_config={"source_url": st.column_config.LinkColumn("Site source")},
                      hide_index=True, use_container_width=True)
 
-left, right = st.columns(2)
-with left:
-    st.page_link("pages/archive.py", label="Open archive evidence search →")
-with right:
-    st.page_link("pages/timeline.py", label="Open capture timeline tool →")
+st.page_link("pages/research.py", label="How this sample was collected →")
 

@@ -78,6 +78,12 @@ a, .stApp a, .stApp a:visited { color: #795638 !important; text-underline-offset
 .da-photo-credit { color: __muted__; font-size: .78rem; line-height: 1.45; margin-top: .5rem; }
 .da-story { max-width: 52rem; font-size: 1.08rem; line-height: 1.72; color: #50483D; }
 .da-callout { background: #EDE3D2; border-left: 4px solid #A47A50; padding: 1rem 1.1rem; border-radius: 0 8px 8px 0; line-height: 1.6; margin: .7rem 0 1.2rem; }
+.da-story-lede { max-width: 52rem; font: 400 clamp(1.2rem, 2.2vw, 1.65rem)/1.55 'Source Serif 4', Georgia, serif; color: #50483D; padding: 1.1rem 0 1.4rem; border-bottom: 1px solid __line__; margin-bottom: 1.4rem; }
+.da-story-prose { max-width: 52rem; font-size: 1.04rem; line-height: 1.75; color: #50483D; margin: .2rem 0 1.1rem; }
+.da-story-claim { max-width: 52rem; padding: 1rem 1.2rem; margin: 1rem 0 1.7rem; border-left: 4px solid #A47A50; background: #EDE3D2; font-size: 1rem; line-height: 1.6; }
+.da-story-claim strong { display: block; font: 600 2.3rem/1.1 'Source Serif 4', Georgia, serif; color: #30291F; margin: .2rem 0 .35rem; }
+.da-story-claim-label { display: block; font: 600 .7rem 'Source Sans 3', sans-serif; color: #795638; letter-spacing: .12em; }
+[data-testid="stPlotlyChart"] { margin: 1rem 0 .25rem; }
 [data-testid="stMetric"] { background: transparent; border: 0; border-top: 1px solid __line__; border-radius: 0; padding: .65rem .25rem; }
 [data-testid="stMetricValue"] { font-family: __head_font__; font-size: 2rem; }
 [data-testid="stMetricLabel"] p { color: __muted__; }
