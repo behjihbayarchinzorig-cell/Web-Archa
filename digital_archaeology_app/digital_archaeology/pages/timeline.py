@@ -88,15 +88,15 @@ table = pd.DataFrame({"Captured": [c.captured_at.strftime("%Y-%m-%d %H:%M") for 
                       "Archived page": [c.archived_url for c in inside["capture"]]})
 st.markdown(theme.html_table(table, link_columns=("Archived page",), max_rows=100), unsafe_allow_html=True)
 
-st.markdown("### Send captures to the Comparison Lab")
+st.markdown("### Compare two archived captures")
 options = {f"{c.captured_at:%Y-%m-%d %H:%M}  {c.original_url}": c for c in inside["capture"].head(500)}
 a_col, b_col = st.columns(2)
 a_label = a_col.selectbox("Capture A (older)", list(options))
 b_label = b_col.selectbox("Capture B (newer)", list(options), index=len(options) - 1)
-if st.button("Open in Comparison Lab"):
+if st.button("Open Capture Comparison"):
     a, b = options[a_label], options[b_label]
     if a.original_url != b.original_url:
         st.warning("Choose two captures of the same page address to compare them.")
     else:
         st.session_state["compare_pick"] = (a.original_url, a.archive_timestamp, b.archive_timestamp)
-        st.switch_page("pages/compare.py")
+        st.switch_page("pages/archive_compare.py")

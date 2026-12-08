@@ -1,34 +1,27 @@
-"""
-DIGITAL ARCHAEOLOGY: Mongolian Digital Heritage Observatory.
-
-Entry point: sets up the page, the navigation and the sidebar switch, then runs the selected page.
-Run locally:   streamlit run app.py
-"""
+"""Web Through Time: research chapters first, collection evidence tools second."""
 import streamlit as st
 
-import services
+st.set_page_config(page_title="Web Through Time", page_icon=":material/history_edu:",
+                   layout="wide", initial_sidebar_state="expanded")
 
-st.set_page_config(page_title="Digital Archaeology", layout="wide", initial_sidebar_state="collapsed")
-
-with st.sidebar:
-    st.markdown("**Data mode**")
-    st.toggle("UI preview with sample data", key="preview",
-              help="Fills the empty pages with invented sample records so you can judge the layout. "
-                   "Nothing shown in this mode is real.")
-    _, state, message = services._reader_and_state()
-    st.caption("Database: connected (read-only)" if state == "live" else
-               "Database: not connected" if state == "not_configured" else f"Database: {message}")
-
-pages = [
-    st.Page("pages/observatory.py", title="Observatory", icon=":material/public:", default=True),
-    st.Page("pages/explorer.py", title="Domain Explorer", icon=":material/travel_explore:"),
-    st.Page("pages/archive.py", title="Historical Archive", icon=":material/history:"),
-    st.Page("pages/timeline.py", title="Timeline", icon=":material/timeline:"),
-    st.Page("pages/compare.py", title="Comparison Lab", icon=":material/difference:"),
-    st.Page("pages/research.py", title="Research Lab", icon=":material/science:"),
-]
+pages = {
+    "WEB THROUGH TIME": [
+        st.Page("pages/observatory.py", title="Home", icon=":material/home:", default=True),
+        st.Page("pages/global_web.py", title="Global Web", icon=":material/public:"),
+        st.Page("pages/mongolia.py", title="Mongolia", icon=":material/location_on:"),
+        st.Page("pages/compare.py", title="Comparison", icon=":material/compare_arrows:"),
+        st.Page("pages/research.py", title="Research & Data", icon=":material/query_stats:"),
+    ],
+    "EVIDENCE TOOLS": [
+        st.Page("pages/archive.py", title="Capture Search", icon=":material/manage_search:"),
+        st.Page("pages/timeline.py", title="Capture Timeline", icon=":material/timeline:"),
+        st.Page("pages/explorer.py", title="Website Directory", icon=":material/travel_explore:"),
+        st.Page("pages/archive_compare.py", title="Capture Comparison", icon=":material/difference:"),
+        st.Page("pages/research_lab.py", title="Analysis Workbench", icon=":material/science:"),
+    ],
+}
 try:
-    navigation = st.navigation(pages, position="top")
-except TypeError:            # older Streamlit without top navigation
-    navigation = st.navigation(pages)
+    navigation = st.navigation(pages, position="sidebar")
+except TypeError:            # older Streamlit without sidebar navigation
+    navigation = st.navigation([page for section in pages.values() for page in section])
 navigation.run()

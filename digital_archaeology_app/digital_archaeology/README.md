@@ -1,8 +1,8 @@
-# DIGITAL ARCHAEOLOGY: Mongolian Digital Heritage Observatory
+# WEB THROUGH TIME
 
-Research question: how has Mongolia's digital ecosystem evolved, and what information is changing, disappearing or being preserved?
+## Global Web Evolution & Mongolia's Digital History
 
-This repository holds the **foundation layer** (database schema and core logic), a standalone Wayback research collector, and the **Streamlit web app shell** with all six sections.
+Web Through Time is a research and visualization platform. Wayback is one evidence source; the product is the global and Mongolian research story. The two datasets share a schema but are analyzed as separate histories before comparison.
 
 ## Run the app
 
@@ -12,24 +12,27 @@ pip install -r requirements.txt
 streamlit run app.py          # run from inside this folder; Streamlit 1.50 or newer
 ```
 
-| Section | Works without a database? | Data source |
-|---|---|---|
-| Observatory | No: shows an empty state | Supabase (read-only) |
-| Domain Explorer | No, except "open any domain in the archive" | Supabase (read-only) |
-| Historical Archive | **Yes** | Internet Archive CDX or a selected Common Crawl index, queried live from your machine |
-| Timeline | **Yes** (needs captures loaded) | Internet Archive CDX |
-| Comparison Lab | **Yes** (needs captures loaded) | Internet Archive archived pages |
-| Research Lab | Mongolian text and Mongolia context tabs: yes; archive-analysis tabs need the database | Supabase, live NSO API, Data.mn CSV, or pasted text |
+| Research navigation | Purpose |
+|---|---|
+| Home | Project introduction and evidence coverage |
+| Global Web | Global research chapter, periods, and measurement plan |
+| Mongolia | Independent Mongolian digital history and archive coverage |
+| Comparison | Dataset coverage comparison; adoption comparisons only when comparable features exist |
+| Research & Data | Sources, collection method, definitions, limitations, and references |
 
-The sidebar switch **UI preview with sample data** fills the database-backed pages with invented records (domains end in `.invalid`) so the layout can be judged. A banner is shown on every page while it is on. Nothing in that mode is real.
+The sidebar's **Evidence Tools** section retains capture search, capture timeline, website directory, archived text comparison, and the earlier analysis workbench. These are supporting research tools, not the product's main navigation.
 
 To connect a database, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and fill in the URL and the **anon** key. The app refuses a service role key.
+
+## Hosting
+
+The project includes a Railway Docker deployment (`Dockerfile`, `railway.json`). Railway supplies the listening port at runtime; the container starts Streamlit on that port and exposes Streamlit's health endpoint. The archive and Research Lab source views work without Supabase credentials. Do not add a Supabase service-role key to the web service.
 
 ## What exists
 
 | Part | File | Status |
 |---|---|---|
-| Database schema | `supabase/migrations/0001_schema.sql`, `0004_web_through_time.sql` | written, **not run** against Supabase |
+| Research schema | `supabase/migrations/0004_web_through_time.sql` | written, **not run** against Supabase |
 | Row Level Security (read-only for the frontend) | `0002_rls.sql` | written, **not run** |
 | Source seed rows | `0003_seed_sources.sql` | written, **not run**; review the access notes |
 | Text extraction, normalization, SHA-256 fingerprint, language heuristic | `core/text_utils.py` | unit-tested |
@@ -40,7 +43,7 @@ To connect a database, copy `.streamlit/secrets.toml.example` to `.streamlit/sec
 | Read-only Supabase layer, refuses service keys | `data_access/supabase_rest.py`, `queries.py` | unit-tested with a fake HTTP session; **never connected to a real project** |
 | Side-by-side diff rendering, domain cleanup, Mongolian text statistics | `core/diff_render.py`, `domain_utils.py`, `text_analysis.py` | unit-tested |
 | Theme: dark Observatory, light Archive | `theme.py` | **not yet checked in a browser** |
-| App shell and six pages | `app.py`, `pages/`, `services.py` | run end to end against a stubbed Streamlit; **never run in real Streamlit** |
+| Research chapters | `app.py`, `pages/observatory.py`, `global_web.py`, `mongolia.py`, `compare.py`, `research.py` | Phase 1 navigation and evidence coverage |
 
 ```bash
 python -m unittest discover -s tests -v     # 46 tests, no network needed
@@ -66,29 +69,32 @@ python -m unittest discover -s tests -v     # 46 tests, no network needed
 
 ## Domain list
 
-No domains are seeded. `data/domains_seed_TEMPLATE.csv` shows the columns. Every domain needs a `source_url` pointing to the directory or list it came from. `monitoring_enabled` defaults to **false**: switch it on only after reading the site's robots.txt and terms.
+`data/domains_seed_TEMPLATE.csv` is for the older live-monitoring schema. The Web Through Time candidate list is `data/websites_seed.csv`, with separate `global` and `mongolia` classifications. Its source URLs currently point to the candidate sites; selection rationale and authoritative directory references still need research.
 
-## Web Through Time research collection
+## Web Through Time collection pipeline
 
-Run the historical data collector separately from the app. The curated list is in `data/websites_seed.csv`; `dataset_type` keeps global and Mongolian websites separate. The collector pages through Wayback CDX records, samples captures across available periods, saves HTML and extracted features locally, and resumes from SQLite state.
+The collector is separate from the app and never runs on page load. The seed contains 12 global and 9 Mongolian candidate domains. Only 1212.mn and data.mn currently have Wayback metadata in the processed export; no global capture rows are available yet.
 
 ```powershell
 $env:DA_USER_AGENT = "WebThroughTime/1.0 (research; contact: you@example.org)"
 python -m collector.web_through_time --seed data/websites_seed.csv
 ```
 
-Use `--metadata-only` to collect only archive metadata, `--include-current` to keep live homepage observations in a separate table, or `--screenshots` with Playwright Chromium installed. Collection output goes under `data/web_through_time/`. `wayback_capture_metadata.csv` contains the existing 2,487 CDX records for `1212.mn` and `data.mn`; `wayback_representative_captures.csv` contains 24 sampled rows. The manifest records that archived HTML and feature measurements were unavailable when this export was made. No missing periods or feature values were fabricated. The PostgreSQL/Supabase schema is `supabase/migrations/0004_web_through_time.sql`.
+It pages through HTML/HTTP 200 CDX results, retries transient failures with backoff, enforces at least a one second request gap, suppresses duplicate digests, and chooses up to four representative captures per period. Resume state is in `data/web_through_time/web_through_time.sqlite3`; captured HTML, features, CSS evidence, period availability, logs, and failures are stored beside it. Re-running skips captures whose HTML is already saved. Use `--metadata-only` to avoid archived page downloads. `--include-current` stores live homepage measurements separately from historical records. `--screenshots` requires Playwright Chromium (`pip install playwright` and `playwright install chromium`); failures are recorded and replay never falls back to a live site.
+
+The PostgreSQL/Supabase schema for this independent dataset is `supabase/migrations/0004_web_through_time.sql`. The collector currently writes SQLite locally; loading those rows into Supabase is a separate deployment step. Language uses an HTML `lang` declaration when present and only marks Mongolian on a low-risk Cyrillic letter heuristic; otherwise it remains undetermined. Technology and design labels include evidence and confidence, and CSS measurements describe only retrieved stylesheets.
+
+The 2,487 existing Wayback CDX records are exported to `data/web_through_time/wayback_capture_metadata.csv`; the representative sample is in `wayback_representative_captures.csv`. These currently cover 1212.mn and data.mn only. The export manifest records source date and missing HTML/features; those must not be interpreted as collected page measurements.
 
 ## Known gaps
 
 - The SQL has not been run (no Postgres in the build environment).
-- The CDX `filter` syntax for status codes and the parameters in `core/wayback.py` follow the public CDX documentation as I know it. They need one real query to confirm.
+- The last attempted Wayback query returned the Internet Archive's temporary offline page. No archived HTML, screenshots, or page feature rows were collected.
 - The language detector is a heuristic: it recognises Mongolian Cyrillic by the letters Ү/ү and Ө/ө, and leaves other Cyrillic text undetermined.
-- RSS and the legacy live-monitoring worker are not written yet; the Wayback research collector is available at `collector/web_through_time.py`.
+- The legacy monitoring worker and RSS collection are not written yet; the Wayback research collector is available under `collector/web_through_time.py`.
 - Common Crawl index lookup is available in Historical Archive. It lists records from one selected periodic crawl and shows WARC metadata; it does not fetch page payloads or indicate live availability.
 - Research Lab → Mongolia context loads the NSO annual internet-use table and Data.mn's historical communications CSV on demand. Streamlit caches these reads for 24 hours; they are not written to Supabase and are clearly separated from website-history records.
-- The light Archive theme overrides Streamlit's widget styles; if a widget looks wrong on a light page, check the `_LIGHT_WIDGETS` block in `theme.py`.
-- `st.navigation(position="top")` needs a recent Streamlit; older versions fall back to the sidebar menu.
+- Streamlit and browser layout have not been reviewed after the research-navigation update.
 - The Observatory feed only shows events that exist in the database. Until the worker runs there are none.
 
 ## Next

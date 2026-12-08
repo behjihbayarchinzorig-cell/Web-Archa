@@ -166,4 +166,4 @@ pages_seen = pd.Series([c.original_url for c in shown]).value_counts().head(15).
 pages_seen.columns = ["Original URL", "Captures"]
 st.markdown(theme.html_table(pages_seen), unsafe_allow_html=True)
 st.page_link("pages/timeline.py", label="Explore these captures on the Timeline")
-st.page_link("pages/compare.py", label="Compare two captures in the Comparison Lab")
+st.page_link("pages/archive_compare.py", label="Compare two archived captures")

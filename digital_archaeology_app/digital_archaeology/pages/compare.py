@@ -1,90 +1,50 @@
-"""COMPARISON LAB: two archived snapshots of one page, side by side."""
-import html
-
-import pandas as pd
+"""Research comparison between the global and Mongolian datasets."""
+import plotly.express as px
 import streamlit as st
 
-import services
 import theme
-from core import change_detection as cd, diff_render
+from data_access.research_dataset import PERIODS, coverage_matrix, dataset_summary, load_research_bundle
 
-theme.apply("archive")
-theme.header("Comparison Lab", "What changed between two captures",
-             "Pick two archived captures of the same page. The lab compares their text and highlights what "
-             "was added, removed or modified. It does not compare layout, images or site structure.")
-services.show_preview_banner_if_needed()
+theme.apply("observatory")
+bundle = load_research_bundle()
+summary = dataset_summary(bundle)
 
-loaded = services.loaded_captures()
-if not loaded or not loaded["captures"]:
-    theme.empty_state("No captures loaded", "Load a domain in the Historical Archive or the Timeline first.")
-    st.page_link("pages/archive.py", label="Go to the Historical Archive")
-    st.stop()
+theme.header("ANALYTICAL BRIDGE", "Compare global and Mongolia",
+             "Separate archive coverage from technology adoption. This page reports the evidence available for comparison and what is still missing.")
 
-captures = loaded["captures"]
-per_url = pd.Series([c.original_url for c in captures]).value_counts()
-per_url = per_url[per_url >= 2]
-if per_url.empty:
-    theme.empty_state("No page has two captures yet",
-                      "Comparison needs at least two captures of the same page address. Retrieve more captures "
-                      "with 'Every capture' or 'One per day' detail.")
-    st.stop()
+coverage = coverage_matrix(bundle)
+coverage["dataset_type"] = coverage["dataset_type"].map({"global": "Global", "mongolia": "Mongolia"})
+fig = px.bar(coverage, x="research_period", y="capture records", color="dataset_type", barmode="group",
+             category_orders={"research_period": PERIODS}, title="Archive metadata coverage by dataset and period")
+fig.update_layout(xaxis_title="Research period", yaxis_title="Capture records", legend_title="Dataset")
+theme.show_chart(fig, "Counts describe records in the current export. A zero means no record was collected for that group; it is not evidence of zero web activity or technology adoption.", 400)
 
-pick = st.session_state.pop("compare_pick", None)
-urls = list(per_url.index)
-url = st.selectbox("Page address", urls, index=urls.index(pick[0]) if pick and pick[0] in urls else 0,
-                   format_func=lambda u: f"{u}  ({per_url[u]} captures)")
-options = sorted((c for c in captures if c.original_url == url), key=lambda c: c.archive_timestamp)
-labels = {c.archive_timestamp: f"{c.captured_at:%Y-%m-%d %H:%M}  (HTTP {c.http_status or 'unknown'})" for c in options}
-stamps = list(labels)
-index_a = stamps.index(pick[1]) if pick and pick[1] in stamps else 0
-index_b = stamps.index(pick[2]) if pick and pick[2] in stamps else len(stamps) - 1
-col_a, col_b = st.columns(2)
-stamp_a = col_a.selectbox("Capture A (older)", stamps, index=index_a, format_func=labels.get)
-stamp_b = col_b.selectbox("Capture B (newer)", stamps, index=index_b, format_func=labels.get)
+rows = [
+    {"Dataset": "Global", "Candidate websites": summary["candidate_global"],
+     "Sites with archive records": 0 if bundle.captures.empty else bundle.captures[bundle.captures["dataset_type"] == "global"]["domain"].nunique(),
+     "Capture metadata rows": summary["capture_records_global"], "Page feature records": 0},
+    {"Dataset": "Mongolia", "Candidate websites": summary["candidate_mongolia"],
+     "Sites with archive records": bundle.captures[bundle.captures["dataset_type"] == "mongolia"]["domain"].nunique() if not bundle.captures.empty else 0,
+     "Capture metadata rows": summary["capture_records_mongolia"], "Page feature records": summary["page_feature_records"]},
+]
+st.dataframe(rows, hide_index=True, use_container_width=True)
 
-if st.button("Compare these captures"):
-    if stamp_a == stamp_b:
-        st.warning("Choose two different captures.")
-        st.stop()
-    with st.spinner("Downloading both captures from the Internet Archive..."):
-        a, b = services.archived_text(stamp_a, url), services.archived_text(stamp_b, url)
-    for name, result in (("A", a), ("B", b)):
-        if result["error"]:
-            st.error(f"Capture {name}: {result['error']}")
-    if a["error"] or b["error"]:
-        st.stop()
+st.markdown("## What can be compared now")
+if summary["capture_records_global"] == 0 or summary["page_feature_records"] == 0:
+    theme.empty_state(
+        "Technology and design comparisons are not supported yet",
+        "The current export contains capture metadata for two Mongolian websites, no global capture rows, and no extracted page features. Adoption rates, responsive-design trends, and technology comparisons would be misleading until both datasets have comparable measurements.",
+    )
+else:
+    st.info("Comparable page features are available. Select a research dimension to examine the two datasets.")
 
-    diff = cd.diff_texts(a["text"], b["text"])
-    st.session_state["last_compare_text"] = b["text"]
-    cap_a = next(c for c in options if c.archive_timestamp == stamp_a)
-    cap_b = next(c for c in options if c.archive_timestamp == stamp_b)
+st.markdown("## Next comparison-ready measures")
+st.dataframe([
+    {"Measure": "Capture coverage", "Available": "Yes, with a major dataset imbalance", "Interpretation": "Archive records only"},
+    {"Measure": "Page structure", "Available": "No extracted HTML features", "Interpretation": "Requires archived HTML"},
+    {"Measure": "Responsive design", "Available": "No extracted CSS or viewport features", "Interpretation": "Requires CSS evidence"},
+    {"Measure": "Technology adoption", "Available": "No evidence-coded technology features", "Interpretation": "Requires verified detections and confidence"},
+], hide_index=True, use_container_width=True)
 
-    st.markdown("## Result")
-    m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Text similarity", f"{diff.similarity:.0%}")
-    m2.metric("Blocks added", len(diff.added))
-    m3.metric("Blocks removed", len(diff.removed))
-    m4.metric("Blocks modified", len(diff.modified))
-    m5.metric("Blocks unchanged", diff.unchanged_blocks)
-    st.caption(f"About {diff.changed_chars:,} characters differ. Similarity weighs blocks by their length. "
-               "A block is one paragraph, heading or list item.")
-    if cap_a.digest and cap_a.digest == cap_b.digest:
-        theme.note("The Internet Archive reports the same content digest for both captures, so the stored pages are identical.")
-    theme.note("This compares extracted text only. Layout, images, scripts and structure may have changed "
-               "even when the text is identical, and navigation and footer text is left out.")
-
-    left, right, truncated = diff_render.render_side_by_side(diff)
-    st.markdown("## Side by side")
-    left_col, right_col = st.columns(2)
-    for column, label, cap, body, result in ((left_col, "Capture A", cap_a, left, a), (right_col, "Capture B", cap_b, right, b)):
-        with column:
-            st.markdown(f'<div class="da-panel"><div class="da-panel-title">{label}: {cap.captured_at:%Y-%m-%d %H:%M} UTC'
-                        f'<br><span class="da-feed-meta">{html.escape(result["title"] or "untitled page")}</span></div>{body}</div>',
-                        unsafe_allow_html=True)
-            st.markdown(f'<a href="{html.escape(cap.archived_url)}" target="_blank" rel="noopener noreferrer">'
-                        f'Open the original archived capture</a>', unsafe_allow_html=True)
-    if truncated:
-        st.caption("Only the first 400 blocks are shown. The statistics above cover the whole page.")
-    st.markdown('<p class="da-feed-meta">Legend: <span class="da-panel"><del>removed</del></span> '
-                '<span class="da-panel"><ins>added</ins></span> modified blocks have an amber edge.</p>',
-                unsafe_allow_html=True)
+st.page_link("pages/research.py", label="Review data sources, methods, and gaps →")
+st.page_link("pages/archive_compare.py", label="Compare two archived captures (text evidence tool) →")
