@@ -3,7 +3,7 @@ import plotly.express as px
 import streamlit as st
 
 import theme
-from data_access.research_dataset import capture_counts, dataset_summary, load_research_bundle
+from data_access.research_dataset import GLOBAL_PERIODS, MONGOLIA_PERIODS, capture_counts, dataset_summary, load_research_bundle
 
 theme.apply("observatory")
 bundle = load_research_bundle()
@@ -48,9 +48,7 @@ st.caption("Capture counts describe records in this export, not the number of ac
 counts = capture_counts(bundle)
 if not counts.empty:
     fig = px.bar(counts, x="research_period", y="records", color="dataset_type", barmode="group",
-                 category_orders={"research_period": [
-                     "1990-1999 Early Web", "2000-2009 Web 2.0", "2010-2015 Mobile and social web",
-                     "2016-2020 Modern web platforms", "2021-2026 Contemporary web"]},
+                 category_orders={"research_period": GLOBAL_PERIODS + MONGOLIA_PERIODS},
                  title="Wayback metadata coverage by research period")
     fig.update_layout(xaxis_title="Research period", yaxis_title="Capture metadata records", legend_title="Dataset")
     theme.show_chart(fig, "These bars describe the exported archive records. A missing bar is missing collection evidence, not zero web activity.", 390)
